@@ -1,0 +1,97 @@
+Catholic Faith Interactive Game Platform
+ Purpose
+A web-based educational game platform designed to help Catholic youth (ages 7–25) learn and engage with the Mass, Sacraments, liturgical objects, and Church teachings through interactive, faith-filled experiences.
+
+Target Audiences
+Group	Age Range	Learning Focus	Design Style
+Children	7–12	Basic recognition, sequencing, fun visuals	Bright colors, cartoon illustrations, short rounds
+Teens	13–16	Deeper understanding, terminology, participation	Modern design, more detailed content
+Young Adults	16–25	Comprehension and application of liturgical and theological knowledge	Clean, mature UI with deeper explanations and challenges
+
+Core Games
+	1. Order of the Mass (Drag & Drop)
+Goal: Arrange the parts of the Mass in the correct sequence.
+Gameplay:
+	• Players see shuffled cards representing parts of the Mass.
+	• They drag and drop the items into the correct order.
+	• A “Check Answer” button validates their order.
+	• Feedback shows which parts are correct and offers short explanations.
+Difficulty levels:
+	• Kids: 4–6 main stages (Introductory Rites → Liturgy of the Word → Liturgy of the Eucharist → Concluding Rites)
+	• Teens: Adds subparts (Penitential Act, Gloria, Offertory, Communion Rite, etc.)
+	• Young Adults: Includes full sequence with theological notes.
+Extra Features:
+	• Audio (optional): short sound or chant when correct.
+	• Hints for younger players.
+	• Leaderboard (future add-on).
+
+	2. Name That Object (Matching Game)
+Goal: Match liturgical objects with their correct names and descriptions.
+Gameplay:
+	• Game displays cards (half with names, half with images).
+	• Players flip and match pairs.
+	• When a correct match is made, a description and fun fact appear.
+Sample Items:
+Name	Description
+Chalice	Cup used to hold the Precious Blood.
+Ciborium	Vessel for consecrated hosts.
+Thurible	Container for incense.
+Chasuble	Priest’s outer vestment.
+Lectionary	Book of scripture readings.
+Altar	Table for the Eucharistic sacrifice.
+Difficulty levels:
+	• Kids: 4–6 items, clear illustrations.
+	• Teens: 8–10 items, adds short catechetical facts.
+	• Young Adults: 12+ items, includes optional trivia after matches.
+Extra Features:
+	• Shuffle and randomize each round.
+	• Optional “Timed Challenge” mode.
+	• Visual feedback (color and sound) for matches.
+
+ Future Game Ideas
+To be added later:
+	• Mass Response Challenge — Complete the correct Mass responses quickly.
+	• Sacrament Quiz — Identify which sacrament fits a given situation.
+	• Saints & Virtues Trivia — Match saints to their virtues or patronages.
+	• Church Objects Hunt — Interactive image of a church where users click to find named objects.
+
+
+Game Logic Summary
+🔹 Order of Mass
+	1. Fetch items from /api/mass.
+	2. Display draggable list (randomized).
+	3. Player reorders.
+	4. Click “Check Answer”.
+	5. App compares to correct sequence → shows feedback and explanation.
+🔹 Matching Game
+	1. Fetch items from /api/objects.
+	2. Display randomized card grid (images + names).
+	3. Players flip two cards to match.
+	4. Show success animation + description.
+	5. Continue until all matches are made.
+
+Admin Panel (Phase 2)
+A simple backend dashboard to:
+	• Upload new object images.
+	• Add/edit names and descriptions.
+	• Define which items appear in each age-level version.
+	• Track game scores (optional future feature).
+
+Design Guidelines
+	• Faith-friendly, joyful, and respectful Catholic aesthetic.
+	• Use real liturgical images for teens/young adults; colorful illustrations for kids.
+	• Typography: readable sans-serif with clear hierarchy.
+	• Visual feedback (green = correct, red = incorrect).
+	• Mobile-friendly responsive layout.
+
+Development Roadmap
+Phase	Milestone	Deliverables
+1	Backend Setup	Express API + JSON data for Mass and Objects
+2	Game 1: Order of Mass	React frontend with drag & drop + feedback
+3	Game 2: Name That Object	Matching game with images, names, and descriptions
+4	Admin Portal	Web form to add/edit data (images, names, categories)
+5	Deployment	Host backend + frontend; integrate with database
+6	Add More Games	Sacraments Quiz, Saints Trivia, Church Object Hunt
+
+Vision
+To create a joyful, digital catechetical space where Catholic youth can learn, play, and grow in their faith through interactive, meaningful, and beautifully designed web games.
