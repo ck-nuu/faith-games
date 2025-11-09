@@ -1,18 +1,55 @@
-import { sql } from "drizzle-orm";
-import { pgTable, text, varchar } from "drizzle-orm/pg-core";
-import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
-export const users = pgTable("users", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  username: text("username").notNull().unique(),
-  password: text("password").notNull(),
+// Age groups for the platform
+export type AgeGroup = "children" | "teens" | "young-adults";
+
+// Order of Mass game data
+export interface MassPart {
+  id: string;
+  name: string;
+  order: number;
+  description: string;
+  ageGroups: AgeGroup[];
+  category?: string;
+}
+
+export const massPartSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  order: z.number(),
+  description: z.string(),
+  ageGroups: z.array(z.enum(["children", "teens", "young-adults"])),
+  category: z.string().optional(),
 });
 
-export const insertUserSchema = createInsertSchema(users).pick({
-  username: true,
-  password: true,
+export type SelectMassPart = z.infer<typeof massPartSchema>;
+
+// Liturgical object for matching game
+export interface LiturgicalObject {
+  id: string;
+  name: string;
+  description: string;
+  funFact?: string;
+  imageUrl: string;
+  ageGroups: AgeGroup[];
+}
+
+export const liturgicalObjectSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  description: z.string(),
+  funFact: z.string().optional(),
+  imageUrl: z.string(),
+  ageGroups: z.array(z.enum(["children", "teens", "young-adults"])),
 });
 
-export type InsertUser = z.infer<typeof insertUserSchema>;
-export type User = typeof users.$inferSelect;
+export type SelectLiturgicalObject = z.infer<typeof liturgicalObjectSchema>;
+
+// Game result for feedback
+export interface GameResult {
+  correct: boolean;
+  correctCount?: number;
+  totalCount?: number;
+  feedback: string;
+  encouragement: string;
+}
