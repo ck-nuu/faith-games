@@ -47,12 +47,13 @@ Preferred communication style: Simple, everyday language.
 - Type-safe responses using shared TypeScript interfaces
 
 **Data Storage**
-- In-memory storage implementation (MemStorage class)
-- Hardcoded educational content for Mass parts and liturgical objects
-- Age-group-based content filtering
-- Database schema prepared for future PostgreSQL integration via Drizzle ORM
+- PostgreSQL database via Neon with Drizzle ORM
+- Database-backed storage implementation (DbStorage class)
+- Educational content stored in database tables (mass_parts, liturgical_objects)
+- Age-group-based content filtering at database query level
+- Support for user accounts, game progress tracking, and admin content management
 
-**Design Rationale**: The in-memory storage approach allows rapid development and testing without database setup overhead. The IStorage interface abstraction means the storage layer can be swapped for a database implementation without changing API contracts.
+**Recent Changes (Nov 2024)**: Migrated from in-memory storage to persistent PostgreSQL database. All game content now stored in database tables with full CRUD operations available. The IStorage interface was expanded to include user management and progress tracking methods.
 
 ### Page Structure & User Flow
 
