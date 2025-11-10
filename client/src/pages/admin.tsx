@@ -1,14 +1,1305 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { useLocation } from "wouter";
-import { Shield, Database, Cross, Sparkles } from "lucide-react";
+import { Shield, Database, Cross, Sparkles, Plus, Pencil, Trash2, Users, BookOpen, Church } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useState } from "react";
+import { queryClient, apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { z } from "zod";
+import type {
+  SelectMassPart,
+  SelectLiturgicalObject,
+  SelectSacrament,
+  SelectSaint,
+  SelectMassResponse,
+  SelectUser,
+  AgeGroup
+} from "@shared/schema";
 
 interface UserData {
   id: number;
   isAdmin: boolean;
   displayName: string;
+}
+
+const AGE_GROUPS: { id: AgeGroup; label: string }[] = [
+  { id: "children", label: "Children (7-12)" },
+  { id: "teens", label: "Teens (13-16)" },
+  { id: "young-adults", label: "Young Adults (16-25)" },
+];
+
+const massPartFormSchema = z.object({
+  name: z.string().min(1, "Name is required"),
+  order: z.coerce.number().int().positive("Order must be a positive number"),
+  description: z.string().min(1, "Description is required"),
+  category: z.string().optional(),
+  ageGroups: z.array(z.string()).min(1, "Select at least one age group"),
+});
+
+const liturgicalObjectFormSchema = z.object({
+  name: z.string().min(1, "Name is required"),
+  description: z.string().min(1, "Description is required"),
+  imageUrl: z.string().url("Must be a valid URL"),
+  funFact: z.string().optional(),
+  ageGroups: z.array(z.string()).min(1, "Select at least one age group"),
+});
+
+const sacramentFormSchema = z.object({
+  name: z.string().min(1, "Name is required"),
+  description: z.string().min(1, "Description is required"),
+  matter: z.string().optional(),
+  form: z.string().optional(),
+  minister: z.string().optional(),
+  effects: z.string().optional(),
+  ageGroups: z.array(z.string()).min(1, "Select at least one age group"),
+});
+
+const saintFormSchema = z.object({
+  name: z.string().min(1, "Name is required"),
+  biography: z.string().min(1, "Biography is required"),
+  feastDay: z.string().optional(),
+  patronOf: z.string().optional(),
+  miracle: z.string().optional(),
+  imageUrl: z.string().url("Must be a valid URL").optional().or(z.literal("")),
+  ageGroups: z.array(z.string()).min(1, "Select at least one age group"),
+});
+
+const massResponseFormSchema = z.object({
+  priestPhrase: z.string().min(1, "Priest phrase is required"),
+  correctResponse: z.string().min(1, "Correct response is required"),
+  wrongOptions: z.string().min(1, "Wrong options are required (comma-separated)"),
+  explanation: z.string().optional(),
+  audioUrl: z.string().url("Must be a valid URL").optional().or(z.literal("")),
+  ageGroups: z.array(z.string()).min(1, "Select at least one age group"),
+});
+
+const userFormSchema = z.object({
+  displayName: z.string().optional(),
+  ageGroup: z.string().nullable(),
+  isAdmin: z.boolean(),
+});
+
+function MassPartsTab() {
+  const { toast } = useToast();
+  const [editItem, setEditItem] = useState<SelectMassPart | null>(null);
+  const [deleteItem, setDeleteItem] = useState<SelectMassPart | null>(null);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+
+  const { data: massParts, isLoading } = useQuery<SelectMassPart[]>({
+    queryKey: ["/api/admin/mass-parts"],
+  });
+
+  const form = useForm<z.infer<typeof massPartFormSchema>>({
+    resolver: zodResolver(massPartFormSchema),
+    defaultValues: {
+      name: "",
+      order: 1,
+      description: "",
+      category: "",
+      ageGroups: [],
+    },
+  });
+
+  const createMutation = useMutation({
+    mutationFn: async (data: z.infer<typeof massPartFormSchema>) => {
+      return apiRequest("/api/admin/mass-parts", {
+        method: "POST",
+        body: JSON.stringify({ ...data, ageGroups: data.ageGroups as AgeGroup[] }),
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/mass-parts"] });
+      toast({ title: "Success", description: "Mass part created successfully" });
+      setIsDialogOpen(false);
+      form.reset();
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to create mass part", variant: "destructive" });
+    },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: async (data: z.infer<typeof massPartFormSchema>) => {
+      return apiRequest(`/api/admin/mass-parts/${editItem!.id}`, {
+        method: "PUT",
+        body: JSON.stringify({ ...data, ageGroups: data.ageGroups as AgeGroup[] }),
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/mass-parts"] });
+      toast({ title: "Success", description: "Mass part updated successfully" });
+      setIsDialogOpen(false);
+      setEditItem(null);
+      form.reset();
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to update mass part", variant: "destructive" });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (id: number) => {
+      return apiRequest(`/api/admin/mass-parts/${id}`, { method: "DELETE" });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/mass-parts"] });
+      toast({ title: "Success", description: "Mass part deleted successfully" });
+      setDeleteItem(null);
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to delete mass part", variant: "destructive" });
+    },
+  });
+
+  const onSubmit = (data: z.infer<typeof massPartFormSchema>) => {
+    if (editItem) {
+      updateMutation.mutate(data);
+    } else {
+      createMutation.mutate(data);
+    }
+  };
+
+  const handleEdit = (item: SelectMassPart) => {
+    setEditItem(item);
+    form.reset({
+      name: item.name,
+      order: item.order,
+      description: item.description,
+      category: item.category || "",
+      ageGroups: item.ageGroups,
+    });
+    setIsDialogOpen(true);
+  };
+
+  const handleAdd = () => {
+    setEditItem(null);
+    form.reset();
+    setIsDialogOpen(true);
+  };
+
+  if (isLoading) {
+    return <div className="text-center py-8 text-muted-foreground">Loading...</div>;
+  }
+
+  return (
+    <>
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle>Mass Parts Management</CardTitle>
+              <CardDescription>
+                Manage the order and parts of the Holy Mass for different age groups
+              </CardDescription>
+            </div>
+            <Button onClick={handleAdd} data-testid="button-add-mass-part">
+              <Plus className="h-4 w-4 mr-2" />
+              Add Mass Part
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            {massParts?.map((item) => (
+              <div key={item.id} className="flex items-center justify-between p-4 border rounded-lg" data-testid={`mass-part-${item.id}`}>
+                <div className="flex-1">
+                  <div className="font-medium">{item.order}. {item.name}</div>
+                  <div className="text-sm text-muted-foreground">{item.description}</div>
+                  <div className="flex gap-2 mt-2">
+                    {item.ageGroups.map((ag) => (
+                      <span key={ag} className="text-xs px-2 py-1 bg-primary/10 rounded">
+                        {AGE_GROUPS.find((g) => g.id === ag)?.label}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <Button variant="outline" size="sm" onClick={() => handleEdit(item)} data-testid={`button-edit-mass-part-${item.id}`}>
+                    <Pencil className="h-4 w-4" />
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={() => setDeleteItem(item)} data-testid={`button-delete-mass-part-${item.id}`}>
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+
+      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{editItem ? "Edit Mass Part" : "Add Mass Part"}</DialogTitle>
+            <DialogDescription>
+              {editItem ? "Update the mass part details" : "Create a new mass part"}
+            </DialogDescription>
+          </DialogHeader>
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+              <FormField
+                control={form.control}
+                name="name"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Name</FormLabel>
+                    <FormControl>
+                      <Input {...field} placeholder="Entrance" data-testid="input-mass-part-name" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="order"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Order</FormLabel>
+                    <FormControl>
+                      <Input type="number" {...field} placeholder="1" data-testid="input-mass-part-order" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="description"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Description</FormLabel>
+                    <FormControl>
+                      <Textarea {...field} placeholder="Description of this part..." data-testid="input-mass-part-description" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="category"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Category (Optional)</FormLabel>
+                    <FormControl>
+                      <Input {...field} placeholder="Liturgy of the Word" data-testid="input-mass-part-category" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="ageGroups"
+                render={() => (
+                  <FormItem>
+                    <FormLabel>Age Groups</FormLabel>
+                    <FormDescription>Select the age groups for this content</FormDescription>
+                    {AGE_GROUPS.map((group) => (
+                      <FormField
+                        key={group.id}
+                        control={form.control}
+                        name="ageGroups"
+                        render={({ field }) => (
+                          <FormItem className="flex items-center space-x-3 space-y-0">
+                            <FormControl>
+                              <Checkbox
+                                checked={field.value?.includes(group.id)}
+                                onCheckedChange={(checked) => {
+                                  return checked
+                                    ? field.onChange([...field.value, group.id])
+                                    : field.onChange(field.value?.filter((val) => val !== group.id));
+                                }}
+                                data-testid={`checkbox-age-group-${group.id}`}
+                              />
+                            </FormControl>
+                            <FormLabel className="font-normal">{group.label}</FormLabel>
+                          </FormItem>
+                        )}
+                      />
+                    ))}
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <DialogFooter>
+                <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" data-testid="button-submit-mass-part">
+                  {editItem ? "Update" : "Create"}
+                </Button>
+              </DialogFooter>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
+
+      <AlertDialog open={!!deleteItem} onOpenChange={() => setDeleteItem(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently delete "{deleteItem?.name}". This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={() => deleteItem && deleteMutation.mutate(deleteItem.id)} data-testid="button-confirm-delete">
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  );
+}
+
+function LiturgicalObjectsTab() {
+  const { toast } = useToast();
+  const [editItem, setEditItem] = useState<SelectLiturgicalObject | null>(null);
+  const [deleteItem, setDeleteItem] = useState<SelectLiturgicalObject | null>(null);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+
+  const { data: objects, isLoading } = useQuery<SelectLiturgicalObject[]>({
+    queryKey: ["/api/admin/liturgical-objects"],
+  });
+
+  const form = useForm<z.infer<typeof liturgicalObjectFormSchema>>({
+    resolver: zodResolver(liturgicalObjectFormSchema),
+    defaultValues: {
+      name: "",
+      description: "",
+      imageUrl: "",
+      funFact: "",
+      ageGroups: [],
+    },
+  });
+
+  const createMutation = useMutation({
+    mutationFn: async (data: z.infer<typeof liturgicalObjectFormSchema>) => {
+      return apiRequest("/api/admin/liturgical-objects", {
+        method: "POST",
+        body: JSON.stringify({ ...data, ageGroups: data.ageGroups as AgeGroup[] }),
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/liturgical-objects"] });
+      toast({ title: "Success", description: "Liturgical object created successfully" });
+      setIsDialogOpen(false);
+      form.reset();
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to create liturgical object", variant: "destructive" });
+    },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: async (data: z.infer<typeof liturgicalObjectFormSchema>) => {
+      return apiRequest(`/api/admin/liturgical-objects/${editItem!.id}`, {
+        method: "PUT",
+        body: JSON.stringify({ ...data, ageGroups: data.ageGroups as AgeGroup[] }),
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/liturgical-objects"] });
+      toast({ title: "Success", description: "Liturgical object updated successfully" });
+      setIsDialogOpen(false);
+      setEditItem(null);
+      form.reset();
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to update liturgical object", variant: "destructive" });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (id: number) => {
+      return apiRequest(`/api/admin/liturgical-objects/${id}`, { method: "DELETE" });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/liturgical-objects"] });
+      toast({ title: "Success", description: "Liturgical object deleted successfully" });
+      setDeleteItem(null);
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to delete liturgical object", variant: "destructive" });
+    },
+  });
+
+  const onSubmit = (data: z.infer<typeof liturgicalObjectFormSchema>) => {
+    if (editItem) {
+      updateMutation.mutate(data);
+    } else {
+      createMutation.mutate(data);
+    }
+  };
+
+  const handleEdit = (item: SelectLiturgicalObject) => {
+    setEditItem(item);
+    form.reset({
+      name: item.name,
+      description: item.description,
+      imageUrl: item.imageUrl,
+      funFact: item.funFact || "",
+      ageGroups: item.ageGroups,
+    });
+    setIsDialogOpen(true);
+  };
+
+  const handleAdd = () => {
+    setEditItem(null);
+    form.reset();
+    setIsDialogOpen(true);
+  };
+
+  if (isLoading) {
+    return <div className="text-center py-8 text-muted-foreground">Loading...</div>;
+  }
+
+  return (
+    <>
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle>Liturgical Objects Management</CardTitle>
+              <CardDescription>
+                Manage sacred objects used during Mass and their educational content
+              </CardDescription>
+            </div>
+            <Button onClick={handleAdd} data-testid="button-add-liturgical-object">
+              <Plus className="h-4 w-4 mr-2" />
+              Add Object
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {objects?.map((item) => (
+              <div key={item.id} className="border rounded-lg overflow-hidden" data-testid={`liturgical-object-${item.id}`}>
+                <div className="aspect-video bg-muted relative">
+                  {item.imageUrl && <img src={item.imageUrl} alt={item.name} className="w-full h-full object-cover" />}
+                </div>
+                <div className="p-4">
+                  <div className="font-medium mb-2">{item.name}</div>
+                  <div className="text-sm text-muted-foreground mb-3">{item.description.substring(0, 100)}...</div>
+                  <div className="flex gap-2 mb-3">
+                    {item.ageGroups.map((ag) => (
+                      <span key={ag} className="text-xs px-2 py-1 bg-primary/10 rounded">
+                        {AGE_GROUPS.find((g) => g.id === ag)?.label}
+                      </span>
+                    ))}
+                  </div>
+                  <div className="flex gap-2">
+                    <Button variant="outline" size="sm" onClick={() => handleEdit(item)} data-testid={`button-edit-liturgical-object-${item.id}`}>
+                      <Pencil className="h-4 w-4 mr-1" />
+                      Edit
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={() => setDeleteItem(item)} data-testid={`button-delete-liturgical-object-${item.id}`}>
+                      <Trash2 className="h-4 w-4 mr-1" />
+                      Delete
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+
+      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{editItem ? "Edit Liturgical Object" : "Add Liturgical Object"}</DialogTitle>
+            <DialogDescription>
+              {editItem ? "Update the object details" : "Create a new liturgical object"}
+            </DialogDescription>
+          </DialogHeader>
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+              <FormField
+                control={form.control}
+                name="name"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Name</FormLabel>
+                    <FormControl>
+                      <Input {...field} placeholder="Chalice" data-testid="input-liturgical-object-name" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="description"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Description</FormLabel>
+                    <FormControl>
+                      <Textarea {...field} placeholder="Description..." data-testid="input-liturgical-object-description" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="imageUrl"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Image URL</FormLabel>
+                    <FormControl>
+                      <Input {...field} placeholder="https://..." data-testid="input-liturgical-object-image-url" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="funFact"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Fun Fact (Optional)</FormLabel>
+                    <FormControl>
+                      <Textarea {...field} placeholder="Interesting fact..." data-testid="input-liturgical-object-fun-fact" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="ageGroups"
+                render={() => (
+                  <FormItem>
+                    <FormLabel>Age Groups</FormLabel>
+                    {AGE_GROUPS.map((group) => (
+                      <FormField
+                        key={group.id}
+                        control={form.control}
+                        name="ageGroups"
+                        render={({ field }) => (
+                          <FormItem className="flex items-center space-x-3 space-y-0">
+                            <FormControl>
+                              <Checkbox
+                                checked={field.value?.includes(group.id)}
+                                onCheckedChange={(checked) => {
+                                  return checked
+                                    ? field.onChange([...field.value, group.id])
+                                    : field.onChange(field.value?.filter((val) => val !== group.id));
+                                }}
+                              />
+                            </FormControl>
+                            <FormLabel className="font-normal">{group.label}</FormLabel>
+                          </FormItem>
+                        )}
+                      />
+                    ))}
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <DialogFooter>
+                <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" data-testid="button-submit-liturgical-object">
+                  {editItem ? "Update" : "Create"}
+                </Button>
+              </DialogFooter>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
+
+      <AlertDialog open={!!deleteItem} onOpenChange={() => setDeleteItem(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently delete "{deleteItem?.name}". This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={() => deleteItem && deleteMutation.mutate(deleteItem.id)} data-testid="button-confirm-delete">
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  );
+}
+
+function SaintsTab() {
+  const { toast } = useToast();
+  const [editItem, setEditItem] = useState<SelectSaint | null>(null);
+  const [deleteItem, setDeleteItem] = useState<SelectSaint | null>(null);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+
+  const { data: saints, isLoading } = useQuery<SelectSaint[]>({
+    queryKey: ["/api/admin/saints"],
+  });
+
+  const form = useForm<z.infer<typeof saintFormSchema>>({
+    resolver: zodResolver(saintFormSchema),
+    defaultValues: {
+      name: "",
+      biography: "",
+      feastDay: "",
+      patronOf: "",
+      miracle: "",
+      imageUrl: "",
+      ageGroups: [],
+    },
+  });
+
+  const createMutation = useMutation({
+    mutationFn: async (data: z.infer<typeof saintFormSchema>) => {
+      const payload = { ...data, ageGroups: data.ageGroups as AgeGroup[] };
+      if (!payload.imageUrl) delete (payload as any).imageUrl;
+      return apiRequest("/api/admin/saints", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/saints"] });
+      toast({ title: "Success", description: "Saint created successfully" });
+      setIsDialogOpen(false);
+      form.reset();
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to create saint", variant: "destructive" });
+    },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: async (data: z.infer<typeof saintFormSchema>) => {
+      const payload = { ...data, ageGroups: data.ageGroups as AgeGroup[] };
+      if (!payload.imageUrl) delete (payload as any).imageUrl;
+      return apiRequest(`/api/admin/saints/${editItem!.id}`, {
+        method: "PUT",
+        body: JSON.stringify(payload),
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/saints"] });
+      toast({ title: "Success", description: "Saint updated successfully" });
+      setIsDialogOpen(false);
+      setEditItem(null);
+      form.reset();
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to update saint", variant: "destructive" });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (id: number) => {
+      return apiRequest(`/api/admin/saints/${id}`, { method: "DELETE" });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/saints"] });
+      toast({ title: "Success", description: "Saint deleted successfully" });
+      setDeleteItem(null);
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to delete saint", variant: "destructive" });
+    },
+  });
+
+  const onSubmit = (data: z.infer<typeof saintFormSchema>) => {
+    if (editItem) {
+      updateMutation.mutate(data);
+    } else {
+      createMutation.mutate(data);
+    }
+  };
+
+  const handleEdit = (item: SelectSaint) => {
+    setEditItem(item);
+    form.reset({
+      name: item.name,
+      biography: item.biography,
+      feastDay: item.feastDay || "",
+      patronOf: item.patronOf || "",
+      miracle: item.miracle || "",
+      imageUrl: item.imageUrl || "",
+      ageGroups: item.ageGroups,
+    });
+    setIsDialogOpen(true);
+  };
+
+  const handleAdd = () => {
+    setEditItem(null);
+    form.reset();
+    setIsDialogOpen(true);
+  };
+
+  if (isLoading) {
+    return <div className="text-center py-8 text-muted-foreground">Loading...</div>;
+  }
+
+  return (
+    <>
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle>Saints Management</CardTitle>
+              <CardDescription>
+                Manage saint biographies, feast days, and trivia content
+              </CardDescription>
+            </div>
+            <Button onClick={handleAdd} data-testid="button-add-saint">
+              <Plus className="h-4 w-4 mr-2" />
+              Add Saint
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            {saints?.map((item) => (
+              <div key={item.id} className="border rounded-lg p-4" data-testid={`saint-${item.id}`}>
+                <div className="flex items-start justify-between">
+                  <div className="flex-1">
+                    <div className="font-medium text-lg mb-1">{item.name}</div>
+                    {item.feastDay && <div className="text-sm text-muted-foreground mb-2">Feast Day: {item.feastDay}</div>}
+                    <div className="text-sm mb-3">{item.biography.substring(0, 150)}...</div>
+                    {item.patronOf && <div className="text-sm mb-2"><span className="font-medium">Patron of:</span> {item.patronOf}</div>}
+                    <div className="flex gap-2">
+                      {item.ageGroups.map((ag) => (
+                        <span key={ag} className="text-xs px-2 py-1 bg-primary/10 rounded">
+                          {AGE_GROUPS.find((g) => g.id === ag)?.label}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="flex gap-2 ml-4">
+                    <Button variant="outline" size="sm" onClick={() => handleEdit(item)} data-testid={`button-edit-saint-${item.id}`}>
+                      <Pencil className="h-4 w-4" />
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={() => setDeleteItem(item)} data-testid={`button-delete-saint-${item.id}`}>
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+
+      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{editItem ? "Edit Saint" : "Add Saint"}</DialogTitle>
+            <DialogDescription>
+              {editItem ? "Update the saint details" : "Create a new saint"}
+            </DialogDescription>
+          </DialogHeader>
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+              <FormField
+                control={form.control}
+                name="name"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Name</FormLabel>
+                    <FormControl>
+                      <Input {...field} placeholder="St. Francis of Assisi" data-testid="input-saint-name" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="biography"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Biography</FormLabel>
+                    <FormControl>
+                      <Textarea {...field} placeholder="Life story..." data-testid="input-saint-biography" rows={4} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <div className="grid grid-cols-2 gap-4">
+                <FormField
+                  control={form.control}
+                  name="feastDay"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Feast Day (Optional)</FormLabel>
+                      <FormControl>
+                        <Input {...field} placeholder="October 4" data-testid="input-saint-feast-day" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="patronOf"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Patron Of (Optional)</FormLabel>
+                      <FormControl>
+                        <Input {...field} placeholder="Animals, Environment" data-testid="input-saint-patron-of" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+              <FormField
+                control={form.control}
+                name="miracle"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Notable Miracle (Optional)</FormLabel>
+                    <FormControl>
+                      <Textarea {...field} placeholder="Famous miracle..." data-testid="input-saint-miracle" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="imageUrl"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Image URL (Optional)</FormLabel>
+                    <FormControl>
+                      <Input {...field} placeholder="https://..." data-testid="input-saint-image-url" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="ageGroups"
+                render={() => (
+                  <FormItem>
+                    <FormLabel>Age Groups</FormLabel>
+                    {AGE_GROUPS.map((group) => (
+                      <FormField
+                        key={group.id}
+                        control={form.control}
+                        name="ageGroups"
+                        render={({ field }) => (
+                          <FormItem className="flex items-center space-x-3 space-y-0">
+                            <FormControl>
+                              <Checkbox
+                                checked={field.value?.includes(group.id)}
+                                onCheckedChange={(checked) => {
+                                  return checked
+                                    ? field.onChange([...field.value, group.id])
+                                    : field.onChange(field.value?.filter((val) => val !== group.id));
+                                }}
+                              />
+                            </FormControl>
+                            <FormLabel className="font-normal">{group.label}</FormLabel>
+                          </FormItem>
+                        )}
+                      />
+                    ))}
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <DialogFooter>
+                <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" data-testid="button-submit-saint">
+                  {editItem ? "Update" : "Create"}
+                </Button>
+              </DialogFooter>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
+
+      <AlertDialog open={!!deleteItem} onOpenChange={() => setDeleteItem(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently delete "{deleteItem?.name}". This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={() => deleteItem && deleteMutation.mutate(deleteItem.id)} data-testid="button-confirm-delete">
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  );
+}
+
+function SacramentsTab() {
+  const { toast } = useToast();
+  const [editItem, setEditItem] = useState<SelectSacrament | null>(null);
+  const [deleteItem, setDeleteItem] = useState<SelectSacrament | null>(null);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+
+  const { data: sacraments, isLoading } = useQuery<SelectSacrament[]>({
+    queryKey: ["/api/admin/sacraments"],
+  });
+
+  const form = useForm<z.infer<typeof sacramentFormSchema>>({
+    resolver: zodResolver(sacramentFormSchema),
+    defaultValues: {
+      name: "",
+      description: "",
+      matter: "",
+      form: "",
+      minister: "",
+      effects: "",
+      ageGroups: [],
+    },
+  });
+
+  const createMutation = useMutation({
+    mutationFn: async (data: z.infer<typeof sacramentFormSchema>) => {
+      return apiRequest("/api/admin/sacraments", {
+        method: "POST",
+        body: JSON.stringify({ ...data, ageGroups: data.ageGroups as AgeGroup[] }),
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/sacraments"] });
+      toast({ title: "Success", description: "Sacrament created successfully" });
+      setIsDialogOpen(false);
+      form.reset();
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to create sacrament", variant: "destructive" });
+    },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: async (data: z.infer<typeof sacramentFormSchema>) => {
+      return apiRequest(`/api/admin/sacraments/${editItem!.id}`, {
+        method: "PUT",
+        body: JSON.stringify({ ...data, ageGroups: data.ageGroups as AgeGroup[] }),
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/sacraments"] });
+      toast({ title: "Success", description: "Sacrament updated successfully" });
+      setIsDialogOpen(false);
+      setEditItem(null);
+      form.reset();
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to update sacrament", variant: "destructive" });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (id: number) => {
+      return apiRequest(`/api/admin/sacraments/${id}`, { method: "DELETE" });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/sacraments"] });
+      toast({ title: "Success", description: "Sacrament deleted successfully" });
+      setDeleteItem(null);
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to delete sacrament", variant: "destructive" });
+    },
+  });
+
+  const onSubmit = (data: z.infer<typeof sacramentFormSchema>) => {
+    if (editItem) {
+      updateMutation.mutate(data);
+    } else {
+      createMutation.mutate(data);
+    }
+  };
+
+  const handleEdit = (item: SelectSacrament) => {
+    setEditItem(item);
+    form.reset({
+      name: item.name,
+      description: item.description,
+      matter: item.matter || "",
+      form: item.form || "",
+      minister: item.minister || "",
+      effects: item.effects || "",
+      ageGroups: item.ageGroups,
+    });
+    setIsDialogOpen(true);
+  };
+
+  const handleAdd = () => {
+    setEditItem(null);
+    form.reset();
+    setIsDialogOpen(true);
+  };
+
+  if (isLoading) {
+    return <div className="text-center py-8 text-muted-foreground">Loading...</div>;
+  }
+
+  return (
+    <>
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle>Sacraments Management</CardTitle>
+              <CardDescription>
+                Manage content for the seven sacraments quiz game
+              </CardDescription>
+            </div>
+            <Button onClick={handleAdd} data-testid="button-add-sacrament">
+              <Plus className="h-4 w-4 mr-2" />
+              Add Sacrament
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            {sacraments?.map((item) => (
+              <div key={item.id} className="border rounded-lg p-4" data-testid={`sacrament-${item.id}`}>
+                <div className="flex items-start justify-between">
+                  <div className="flex-1">
+                    <div className="font-medium text-lg mb-2">{item.name}</div>
+                    <div className="text-sm text-muted-foreground mb-3">{item.description}</div>
+                    <div className="grid grid-cols-2 gap-2 text-sm mb-3">
+                      {item.matter && <div><span className="font-medium">Matter:</span> {item.matter}</div>}
+                      {item.form && <div><span className="font-medium">Form:</span> {item.form}</div>}
+                      {item.minister && <div><span className="font-medium">Minister:</span> {item.minister}</div>}
+                      {item.effects && <div><span className="font-medium">Effects:</span> {item.effects}</div>}
+                    </div>
+                    <div className="flex gap-2">
+                      {item.ageGroups.map((ag) => (
+                        <span key={ag} className="text-xs px-2 py-1 bg-primary/10 rounded">
+                          {AGE_GROUPS.find((g) => g.id === ag)?.label}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="flex gap-2 ml-4">
+                    <Button variant="outline" size="sm" onClick={() => handleEdit(item)} data-testid={`button-edit-sacrament-${item.id}`}>
+                      <Pencil className="h-4 w-4" />
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={() => setDeleteItem(item)} data-testid={`button-delete-sacrament-${item.id}`}>
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+
+      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{editItem ? "Edit Sacrament" : "Add Sacrament"}</DialogTitle>
+            <DialogDescription>
+              {editItem ? "Update the sacrament details" : "Create a new sacrament"}
+            </DialogDescription>
+          </DialogHeader>
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+              <FormField
+                control={form.control}
+                name="name"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Name</FormLabel>
+                    <FormControl>
+                      <Input {...field} placeholder="Baptism" data-testid="input-sacrament-name" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="description"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Description</FormLabel>
+                    <FormControl>
+                      <Textarea {...field} placeholder="Description..." data-testid="input-sacrament-description" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <div className="grid grid-cols-2 gap-4">
+                <FormField
+                  control={form.control}
+                  name="matter"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Matter (Optional)</FormLabel>
+                      <FormControl>
+                        <Input {...field} placeholder="Water" data-testid="input-sacrament-matter" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="form"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Form (Optional)</FormLabel>
+                      <FormControl>
+                        <Input {...field} placeholder="Words spoken" data-testid="input-sacrament-form" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <FormField
+                  control={form.control}
+                  name="minister"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Minister (Optional)</FormLabel>
+                      <FormControl>
+                        <Input {...field} placeholder="Priest, Bishop" data-testid="input-sacrament-minister" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="effects"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Effects (Optional)</FormLabel>
+                      <FormControl>
+                        <Input {...field} placeholder="Spiritual effects" data-testid="input-sacrament-effects" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+              <FormField
+                control={form.control}
+                name="ageGroups"
+                render={() => (
+                  <FormItem>
+                    <FormLabel>Age Groups</FormLabel>
+                    {AGE_GROUPS.map((group) => (
+                      <FormField
+                        key={group.id}
+                        control={form.control}
+                        name="ageGroups"
+                        render={({ field }) => (
+                          <FormItem className="flex items-center space-x-3 space-y-0">
+                            <FormControl>
+                              <Checkbox
+                                checked={field.value?.includes(group.id)}
+                                onCheckedChange={(checked) => {
+                                  return checked
+                                    ? field.onChange([...field.value, group.id])
+                                    : field.onChange(field.value?.filter((val) => val !== group.id));
+                                }}
+                              />
+                            </FormControl>
+                            <FormLabel className="font-normal">{group.label}</FormLabel>
+                          </FormItem>
+                        )}
+                      />
+                    ))}
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <DialogFooter>
+                <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" data-testid="button-submit-sacrament">
+                  {editItem ? "Update" : "Create"}
+                </Button>
+              </DialogFooter>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
+
+      <AlertDialog open={!!deleteItem} onOpenChange={() => setDeleteItem(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently delete "{deleteItem?.name}". This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={() => deleteItem && deleteMutation.mutate(deleteItem.id)} data-testid="button-confirm-delete">
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  );
 }
 
 export default function Admin() {
@@ -92,10 +1383,10 @@ export default function Admin() {
           </TabsTrigger>
           <TabsTrigger value="liturgical-objects" data-testid="tab-liturgical-objects">
             <Sparkles className="h-4 w-4 mr-2" />
-            Liturgical Objects
+            Objects
           </TabsTrigger>
           <TabsTrigger value="sacraments" data-testid="tab-sacraments">
-            <Database className="h-4 w-4 mr-2" />
+            <Church className="h-4 w-4 mr-2" />
             Sacraments
           </TabsTrigger>
           <TabsTrigger value="saints" data-testid="tab-saints">
@@ -105,71 +1396,19 @@ export default function Admin() {
         </TabsList>
 
         <TabsContent value="mass-parts">
-          <Card>
-            <CardHeader>
-              <CardTitle>Mass Parts Management</CardTitle>
-              <CardDescription>
-                Manage the order and parts of the Holy Mass for different age groups
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="text-center py-12 text-muted-foreground">
-                <Database className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                <p>Mass Parts management coming soon</p>
-              </div>
-            </CardContent>
-          </Card>
+          <MassPartsTab />
         </TabsContent>
 
         <TabsContent value="liturgical-objects">
-          <Card>
-            <CardHeader>
-              <CardTitle>Liturgical Objects Management</CardTitle>
-              <CardDescription>
-                Manage sacred objects used during Mass and their educational content
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="text-center py-12 text-muted-foreground">
-                <Sparkles className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                <p>Liturgical Objects management coming soon</p>
-              </div>
-            </CardContent>
-          </Card>
+          <LiturgicalObjectsTab />
         </TabsContent>
 
         <TabsContent value="sacraments">
-          <Card>
-            <CardHeader>
-              <CardTitle>Sacraments Management</CardTitle>
-              <CardDescription>
-                Manage content for the seven sacraments quiz game
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="text-center py-12 text-muted-foreground">
-                <Database className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                <p>Sacraments management coming soon</p>
-              </div>
-            </CardContent>
-          </Card>
+          <SacramentsTab />
         </TabsContent>
 
         <TabsContent value="saints">
-          <Card>
-            <CardHeader>
-              <CardTitle>Saints Management</CardTitle>
-              <CardDescription>
-                Manage saint biographies, feast days, and trivia content
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="text-center py-12 text-muted-foreground">
-                <Shield className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                <p>Saints management coming soon</p>
-              </div>
-            </CardContent>
-          </Card>
+          <SaintsTab />
         </TabsContent>
       </Tabs>
     </div>
