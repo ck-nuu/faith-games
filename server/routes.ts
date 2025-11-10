@@ -4,10 +4,12 @@ import { storage } from "./storage";
 import { isAuthenticated } from "./replitAuth";
 import { z } from "zod";
 import { insertGameProgressSchema, type AgeGroup } from "@shared/schema";
+import adminRouter from "./routes/admin";
 
 const ageGroupSchema = z.enum(["children", "teens", "young-adults"]);
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  app.use("/api/admin", adminRouter);
   app.get("/api/me", async (req, res) => {
     if (!req.isAuthenticated() || !req.user) {
       return res.json({ user: null });
