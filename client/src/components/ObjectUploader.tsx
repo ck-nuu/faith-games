@@ -1,10 +1,7 @@
-import { useState } from "react";
+import { useRef, type ChangeEvent } from "react";
 import type { ReactNode } from "react";
-import Uppy from "@uppy/core";
-import { DashboardModal } from "@uppy/react";
-import AwsS3 from "@uppy/aws-s3";
-import type { UploadResult } from "@uppy/core";
 import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
 
 interface ObjectUploaderProps {
   maxNumberOfFiles?: number;
@@ -14,9 +11,7 @@ interface ObjectUploaderProps {
     method: "PUT";
     url: string;
   }>;
-  onComplete?: (
-    result: UploadResult<Record<string, unknown>, Record<string, unknown>>
-  ) => void;
+  onComplete?: (result: { successful: Array<{ uploadURL: string }> }) => void;
   buttonClassName?: string;
   buttonVariant?: "default" | "outline" | "ghost" | "secondary";
   children: ReactNode;
@@ -32,43 +27,105 @@ export function ObjectUploader({
   buttonVariant = "default",
   children,
 }: ObjectUploaderProps) {
-  const [showModal, setShowModal] = useState(false);
-  const [uppy] = useState(() =>
-    new Uppy({
-      restrictions: {
-        maxNumberOfFiles,
-        maxFileSize,
-        allowedFileTypes,
-      },
-      autoProceed: false,
-    })
-      .use(AwsS3, {
-        shouldUseMultipart: false,
-        getUploadParameters: onGetUploadParameters,
-      })
-      .on("complete", (result) => {
-        onComplete?.(result);
-        setShowModal(false);
-      })
-  );
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const { toast } = useToast();
+
+  const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+
+    const file = files[0];
+
+    // Validate file size
+    if (file.size > maxFileSize) {
+      toast({
+        title: "File too large",
+        description: `File size must be less than ${Math.round(maxFileSize / 1024 / 1024)}MB`,
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Validate file type if specified
+    if (allowedFileTypes && allowedFileTypes.length > 0) {
+      const fileType = file.type;
+      const isAllowed = allowedFileTypes.some((type) => {
+        if (type.endsWith("/*")) {
+          return fileType.startsWith(type.replace("/*", "/"));
+        }
+        return fileType === type;
+      });
+
+      if (!isAllowed) {
+        toast({
+          title: "Invalid file type",
+          description: `Allowed types: ${allowedFileTypes.join(", ")}`,
+          variant: "destructive",
+        });
+        return;
+      }
+    }
+
+    try {
+      // Get upload URL
+      const { method, url } = await onGetUploadParameters();
+
+      // Upload the file
+      const response = await fetch(url, {
+        method,
+        body: file,
+        headers: {
+          "Content-Type": file.type,
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error("Upload failed");
+      }
+
+      // Call the complete handler
+      onComplete?.({
+        successful: [{ uploadURL: url }],
+      });
+
+      toast({
+        title: "Upload successful",
+        description: "File has been uploaded successfully",
+      });
+
+      // Reset the input
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+    } catch (error) {
+      console.error("Upload error:", error);
+      toast({
+        title: "Upload failed",
+        description: "There was an error uploading the file",
+        variant: "destructive",
+      });
+    }
+  };
 
   return (
     <div>
+      <input
+        ref={fileInputRef}
+        type="file"
+        className="hidden"
+        accept={allowedFileTypes?.join(",")}
+        onChange={handleFileChange}
+        multiple={maxNumberOfFiles > 1}
+      />
       <Button
         type="button"
-        onClick={() => setShowModal(true)}
+        onClick={() => fileInputRef.current?.click()}
         className={buttonClassName}
         variant={buttonVariant}
+        data-testid="button-upload-file"
       >
         {children}
       </Button>
-
-      <DashboardModal
-        uppy={uppy}
-        open={showModal}
-        onRequestClose={() => setShowModal(false)}
-        proudlyDisplayPoweredByUppy={false}
-      />
     </div>
   );
 }

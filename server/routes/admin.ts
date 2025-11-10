@@ -10,6 +10,7 @@ import {
   insertMassResponseSchema,
   insertUserSchema,
 } from "@shared/schema";
+import { ObjectStorageService } from "../objectStorage";
 
 const router = Router();
 
@@ -376,6 +377,34 @@ router.delete("/users/:id", async (req, res) => {
       res.status(400).json({ error: "Invalid ID" });
     } else {
       res.status(500).json({ error: "Failed to delete user" });
+    }
+  }
+});
+
+// Image upload endpoints (admin-only)
+router.post("/images/upload", async (_req, res) => {
+  try {
+    const objectStorageService = new ObjectStorageService();
+    const uploadURL = await objectStorageService.getObjectEntityUploadURL();
+    res.json({ uploadURL });
+  } catch (error) {
+    console.error("Error getting upload URL:", error);
+    res.status(500).json({ error: "Failed to get upload URL" });
+  }
+});
+
+router.post("/images/normalize-path", async (req, res) => {
+  try {
+    const { path } = z.object({ path: z.string() }).parse(req.body);
+    const objectStorageService = new ObjectStorageService();
+    const normalizedPath = objectStorageService.normalizeObjectEntityPath(path);
+    res.json({ normalizedPath });
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      res.status(400).json({ error: "Invalid request", details: error.errors });
+    } else {
+      console.error("Error normalizing path:", error);
+      res.status(500).json({ error: "Failed to normalize path" });
     }
   }
 });

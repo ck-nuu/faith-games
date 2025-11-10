@@ -136,26 +136,26 @@ const userFormSchema = z.object({
   isAdmin: z.boolean(),
 });
 
-function normalizeUploadedPath(uploadedUrl: string): string {
-  if (!uploadedUrl.startsWith("https://storage.googleapis.com/")) {
+async function normalizeUploadedPath(uploadedUrl: string): Promise<string> {
+  try {
+    const response = await fetch("/api/admin/images/normalize-path", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({ path: uploadedUrl }),
+    });
+    
+    if (!response.ok) {
+      console.error("Failed to normalize path");
+      return uploadedUrl;
+    }
+    
+    const { normalizedPath } = await response.json();
+    return normalizedPath;
+  } catch (error) {
+    console.error("Error normalizing path:", error);
     return uploadedUrl;
   }
-
-  const url = new URL(uploadedUrl);
-  const rawObjectPath = url.pathname;
-  const privateObjectDir = import.meta.env.PRIVATE_OBJECT_DIR || "";
-  
-  let objectEntityDir = privateObjectDir;
-  if (!objectEntityDir.endsWith("/")) {
-    objectEntityDir = `${objectEntityDir}/`;
-  }
-
-  if (!rawObjectPath.startsWith(objectEntityDir)) {
-    return rawObjectPath;
-  }
-
-  const entityId = rawObjectPath.slice(objectEntityDir.length);
-  return `/objects/${entityId}`;
 }
 
 function MassPartsTab() {
@@ -661,17 +661,17 @@ function LiturgicalObjectsTab() {
                           maxFileSize={10485760}
                           allowedFileTypes={["image/*"]}
                           onGetUploadParameters={async () => {
-                            const response = await fetch("/api/images/upload", { 
+                            const response = await fetch("/api/admin/images/upload", { 
                               method: "POST",
                               credentials: "include"
                             });
                             const { uploadURL } = await response.json();
                             return { method: "PUT", url: uploadURL };
                           }}
-                          onComplete={(result) => {
+                          onComplete={async (result) => {
                             if (result.successful?.[0]?.uploadURL) {
                               const uploadedUrl = result.successful[0].uploadURL.split("?")[0];
-                              const normalizedPath = normalizeUploadedPath(uploadedUrl);
+                              const normalizedPath = await normalizeUploadedPath(uploadedUrl);
                               field.onChange(normalizedPath);
                             }
                           }}
@@ -1060,17 +1060,17 @@ function SaintsTab() {
                           maxFileSize={10485760}
                           allowedFileTypes={["image/*"]}
                           onGetUploadParameters={async () => {
-                            const response = await fetch("/api/images/upload", { 
+                            const response = await fetch("/api/admin/images/upload", { 
                               method: "POST",
                               credentials: "include"
                             });
                             const { uploadURL } = await response.json();
                             return { method: "PUT", url: uploadURL };
                           }}
-                          onComplete={(result) => {
+                          onComplete={async (result) => {
                             if (result.successful?.[0]?.uploadURL) {
                               const uploadedUrl = result.successful[0].uploadURL.split("?")[0];
-                              const normalizedPath = normalizeUploadedPath(uploadedUrl);
+                              const normalizedPath = await normalizeUploadedPath(uploadedUrl);
                               field.onChange(normalizedPath);
                             }
                           }}
