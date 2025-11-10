@@ -18,7 +18,7 @@ function Router() {
       <Route path="/games/:ageGroup" component={GameSelection} />
       <Route path="/games/:ageGroup/order-of-mass" component={OrderOfMass} />
       <Route path="/games/:ageGroup/name-that-object" component={NameThatObject} />
-      <Route path="/admin" component={Admin} />
+      <Route path="/admin/:rest*" component={Admin} />
       <Route component={NotFound} />
     </Switch>
   );
