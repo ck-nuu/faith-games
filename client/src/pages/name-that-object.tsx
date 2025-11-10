@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 interface GameCard {
   id: string;
   type: "name" | "image";
-  objectId: string;
+  objectId: number;
   content: string;
   isFlipped: boolean;
   isMatched: boolean;
@@ -24,7 +24,7 @@ export default function NameThatObject() {
 
   const [cards, setCards] = useState<GameCard[]>([]);
   const [flippedCards, setFlippedCards] = useState<string[]>([]);
-  const [matchedPairs, setMatchedPairs] = useState<string[]>([]);
+  const [matchedPairs, setMatchedPairs] = useState<number[]>([]);
   const [showMatchDialog, setShowMatchDialog] = useState(false);
   const [currentMatch, setCurrentMatch] = useState<SelectLiturgicalObject | null>(null);
   const [isChecking, setIsChecking] = useState(false);
@@ -234,13 +234,26 @@ export default function NameThatObject() {
                         {card.content}
                       </h3>
                     ) : (
-                      <div className="w-full h-full bg-muted/30 rounded-md flex items-center justify-center">
-                        <div className="text-center p-2">
-                          <div className="w-12 h-12 md:w-16 md:h-16 mx-auto bg-primary/10 rounded-full flex items-center justify-center mb-2">
-                            <span className="text-2xl md:text-3xl">📿</span>
-                          </div>
-                          <p className="text-xs text-muted-foreground">Liturgical Object</p>
-                        </div>
+                      <div className="w-full h-full rounded-md overflow-hidden flex items-center justify-center">
+                        <img 
+                          src={card.content} 
+                          alt="Liturgical object" 
+                          className="w-full h-full object-cover"
+                          onError={(e) => {
+                            (e.target as HTMLImageElement).style.display = 'none';
+                            const parent = (e.target as HTMLImageElement).parentElement;
+                            if (parent) {
+                              parent.innerHTML = `
+                                <div class="text-center p-2">
+                                  <div class="w-12 h-12 md:w-16 md:h-16 mx-auto bg-primary/10 rounded-full flex items-center justify-center mb-2">
+                                    <span class="text-2xl md:text-3xl">📿</span>
+                                  </div>
+                                  <p class="text-xs text-muted-foreground">Liturgical Object</p>
+                                </div>
+                              `;
+                            }
+                          }}
+                        />
                       </div>
                     )}
                   </div>
