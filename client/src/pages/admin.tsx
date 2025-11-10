@@ -1,9 +1,24 @@
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
-import { useLocation } from "wouter";
-import { Shield, Database, Cross, Sparkles, Plus, Pencil, Trash2, Users, BookOpen, Church } from "lucide-react";
+import { useLocation, Switch, Route, Link } from "wouter";
+import { Shield, Database, Cross, Sparkles, Plus, Pencil, Trash2, Users, BookOpen, Church, LogOut } from "lucide-react";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarProvider,
+  SidebarInset,
+} from "@/components/ui/sidebar";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
   DialogContent,
@@ -43,7 +58,7 @@ import {
 } from "@/components/ui/select";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { z } from "zod";
@@ -1843,6 +1858,111 @@ function UsersTab() {
   );
 }
 
+const ADMIN_NAV_ITEMS = [
+  { id: "mass-parts", label: "Mass Parts", icon: Cross, path: "/admin/mass-parts" },
+  { id: "liturgical-objects", label: "Liturgical Objects", icon: Sparkles, path: "/admin/objects" },
+  { id: "sacraments", label: "Sacraments", icon: Church, path: "/admin/sacraments" },
+  { id: "saints", label: "Saints", icon: Shield, path: "/admin/saints" },
+  { id: "mass-responses", label: "Mass Responses", icon: BookOpen, path: "/admin/responses" },
+  { id: "users", label: "Users", icon: Users, path: "/admin/users" },
+];
+
+function Redirect({ to }: { to: string }) {
+  const [, setLocation] = useLocation();
+  
+  useEffect(() => {
+    setLocation(to);
+  }, [to, setLocation]);
+  
+  return null;
+}
+
+function AdminSidebar({ user }: { user: UserData }) {
+  const [location] = useLocation();
+  const { toast } = useToast();
+
+  const logoutMutation = useMutation({
+    mutationFn: async () => {
+      const res = await fetch("/api/logout", { method: "POST" });
+      if (!res.ok) throw new Error("Logout failed");
+    },
+    onSuccess: () => {
+      toast({ title: "Signed out successfully" });
+      window.location.href = "/";
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to sign out", variant: "destructive" });
+    },
+  });
+
+  const handleLogout = () => {
+    logoutMutation.mutate();
+  };
+
+  return (
+    <Sidebar>
+      <SidebarHeader className="border-b p-4">
+        <div className="flex items-center gap-2">
+          <Database className="h-6 w-6 text-primary" />
+          <div>
+            <h2 className="font-serif font-bold text-lg">Admin Dashboard</h2>
+            <p className="text-xs text-muted-foreground">Content Management</p>
+          </div>
+        </div>
+      </SidebarHeader>
+      <SidebarContent>
+        <SidebarGroup>
+          <SidebarGroupLabel>Modules</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {ADMIN_NAV_ITEMS.map((item) => (
+                <SidebarMenuItem key={item.id}>
+                  <SidebarMenuButton asChild isActive={location === item.path}>
+                    <Link href={item.path} data-testid={`nav-${item.id}`}>
+                      <item.icon className="h-4 w-4" />
+                      <span>{item.label}</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+      </SidebarContent>
+      <SidebarFooter className="border-t p-4">
+        <div className="space-y-3">
+          <div className="flex items-center gap-3">
+            <Avatar>
+              <AvatarFallback className="bg-primary/10 text-primary">
+                {user.displayName?.[0]?.toUpperCase() || "U"}
+              </AvatarFallback>
+            </Avatar>
+            <div className="flex-1 min-w-0">
+              <div className="font-medium text-sm truncate">{user.displayName || "Admin User"}</div>
+              <div className="flex items-center gap-2 mt-1">
+                <Badge variant="secondary" className="text-xs">
+                  {user.isAdmin ? "Admin" : "User"}
+                </Badge>
+              </div>
+            </div>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleLogout}
+            disabled={logoutMutation.isPending}
+            className="w-full"
+            data-testid="button-logout"
+          >
+            <LogOut className="h-4 w-4 mr-2" />
+            {logoutMutation.isPending ? "Signing out..." : "Sign Out"}
+          </Button>
+        </div>
+      </SidebarFooter>
+    </Sidebar>
+  );
+}
+
 export default function Admin() {
   const [, setLocation] = useLocation();
   const { data, isLoading } = useQuery<{ user: UserData | null }>({
@@ -1906,68 +2026,61 @@ export default function Admin() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="mb-8">
-        <h1 className="text-3xl font-serif font-bold text-primary mb-2" data-testid="heading-admin-dashboard">
-          Admin Dashboard
-        </h1>
-        <p className="text-muted-foreground">
-          Manage game content and educational resources
-        </p>
+    <SidebarProvider>
+      <div className="flex h-screen w-full">
+        <AdminSidebar user={user} />
+        <SidebarInset className="flex-1 overflow-auto">
+          <div className="container mx-auto px-6 py-8">
+            <Switch>
+              <Route path="/admin/mass-parts">
+                <div className="mb-6">
+                  <h1 className="text-2xl font-serif font-bold text-primary mb-1">Mass Parts</h1>
+                  <p className="text-sm text-muted-foreground">Manage Mass part sequences and descriptions</p>
+                </div>
+                <MassPartsTab />
+              </Route>
+              <Route path="/admin/objects">
+                <div className="mb-6">
+                  <h1 className="text-2xl font-serif font-bold text-primary mb-1">Liturgical Objects</h1>
+                  <p className="text-sm text-muted-foreground">Manage sacred objects and their descriptions</p>
+                </div>
+                <LiturgicalObjectsTab />
+              </Route>
+              <Route path="/admin/sacraments">
+                <div className="mb-6">
+                  <h1 className="text-2xl font-serif font-bold text-primary mb-1">Sacraments</h1>
+                  <p className="text-sm text-muted-foreground">Manage sacramental teachings and content</p>
+                </div>
+                <SacramentsTab />
+              </Route>
+              <Route path="/admin/saints">
+                <div className="mb-6">
+                  <h1 className="text-2xl font-serif font-bold text-primary mb-1">Saints</h1>
+                  <p className="text-sm text-muted-foreground">Manage saint biographies and feast days</p>
+                </div>
+                <SaintsTab />
+              </Route>
+              <Route path="/admin/responses">
+                <div className="mb-6">
+                  <h1 className="text-2xl font-serif font-bold text-primary mb-1">Mass Responses</h1>
+                  <p className="text-sm text-muted-foreground">Manage liturgical responses and phrases</p>
+                </div>
+                <MassResponsesTab />
+              </Route>
+              <Route path="/admin/users">
+                <div className="mb-6">
+                  <h1 className="text-2xl font-serif font-bold text-primary mb-1">User Management</h1>
+                  <p className="text-sm text-muted-foreground">Manage user accounts and permissions</p>
+                </div>
+                <UsersTab />
+              </Route>
+              <Route path="/admin">
+                <Redirect to="/admin/mass-parts" />
+              </Route>
+            </Switch>
+          </div>
+        </SidebarInset>
       </div>
-
-      <Tabs defaultValue="mass-parts" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-6" data-testid="tabs-admin">
-          <TabsTrigger value="mass-parts" data-testid="tab-mass-parts">
-            <Cross className="h-4 w-4 mr-2" />
-            Mass Parts
-          </TabsTrigger>
-          <TabsTrigger value="liturgical-objects" data-testid="tab-liturgical-objects">
-            <Sparkles className="h-4 w-4 mr-2" />
-            Objects
-          </TabsTrigger>
-          <TabsTrigger value="sacraments" data-testid="tab-sacraments">
-            <Church className="h-4 w-4 mr-2" />
-            Sacraments
-          </TabsTrigger>
-          <TabsTrigger value="saints" data-testid="tab-saints">
-            <Shield className="h-4 w-4 mr-2" />
-            Saints
-          </TabsTrigger>
-          <TabsTrigger value="mass-responses" data-testid="tab-mass-responses">
-            <BookOpen className="h-4 w-4 mr-2" />
-            Responses
-          </TabsTrigger>
-          <TabsTrigger value="users" data-testid="tab-users">
-            <Users className="h-4 w-4 mr-2" />
-            Users
-          </TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="mass-parts">
-          <MassPartsTab />
-        </TabsContent>
-
-        <TabsContent value="liturgical-objects">
-          <LiturgicalObjectsTab />
-        </TabsContent>
-
-        <TabsContent value="sacraments">
-          <SacramentsTab />
-        </TabsContent>
-
-        <TabsContent value="saints">
-          <SaintsTab />
-        </TabsContent>
-
-        <TabsContent value="mass-responses">
-          <MassResponsesTab />
-        </TabsContent>
-
-        <TabsContent value="users">
-          <UsersTab />
-        </TabsContent>
-      </Tabs>
-    </div>
+    </SidebarProvider>
   );
 }
