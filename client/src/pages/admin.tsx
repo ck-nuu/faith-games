@@ -96,7 +96,10 @@ const massPartFormSchema = z.object({
 const liturgicalObjectFormSchema = z.object({
   name: z.string().min(1, "Name is required"),
   description: z.string().min(1, "Description is required"),
-  imageUrl: z.string().url("Must be a valid URL"),
+  imageUrl: z.string().min(1, "Image URL is required").refine(
+    (val) => val.startsWith("/objects/") || val.startsWith("http://") || val.startsWith("https://"),
+    "Must be a valid URL or object storage path"
+  ),
   funFact: z.string().optional(),
   ageGroups: z.array(z.string()).min(1, "Select at least one age group"),
 });
@@ -117,7 +120,10 @@ const saintFormSchema = z.object({
   feastDay: z.string().optional(),
   patronOf: z.string().optional(),
   miracle: z.string().optional(),
-  imageUrl: z.string().url("Must be a valid URL").optional().or(z.literal("")),
+  imageUrl: z.string().optional().refine(
+    (val) => !val || val === "" || val.startsWith("/objects/") || val.startsWith("http://") || val.startsWith("https://"),
+    "Must be a valid URL or object storage path"
+  ).or(z.literal("")),
   ageGroups: z.array(z.string()).min(1, "Select at least one age group"),
 });
 
