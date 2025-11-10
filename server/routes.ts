@@ -1,7 +1,9 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import { isAuthenticated } from "./replitAuth";
 import { z } from "zod";
+import { insertGameProgressSchema, type AgeGroup } from "@shared/schema";
 
 const ageGroupSchema = z.enum(["children", "teens", "young-adults"]);
 
@@ -63,6 +65,59 @@ export async function registerRoutes(app: Express): Promise<Server> {
       } else {
         res.status(500).json({ error: "Internal server error" });
       }
+    }
+  });
+
+  app.post("/api/progress", isAuthenticated, async (req, res) => {
+    try {
+      const userClaims = (req.user as any).claims;
+      const user = await storage.getUser(userClaims.sub);
+      
+      if (!user) {
+        return res.status(401).json({ error: "User not found" });
+      }
+
+      const progressData = insertGameProgressSchema.parse({
+        ...req.body,
+        userId: user.id,
+      });
+
+      const progress = await storage.saveGameProgress(progressData);
+      res.json(progress);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ error: "Invalid progress data", details: error.errors });
+      } else {
+        res.status(500).json({ error: "Failed to save progress" });
+      }
+    }
+  });
+
+  app.get("/api/progress/:userId", isAuthenticated, async (req, res) => {
+    try {
+      const userId = parseInt(req.params.userId);
+      const userClaims = (req.user as any).claims;
+      const currentUser = await storage.getUser(userClaims.sub);
+
+      if (!currentUser || currentUser.id !== userId) {
+        return res.status(403).json({ error: "Forbidden" });
+      }
+
+      const progress = await storage.getUserProgress(userId);
+      res.json(progress);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch progress" });
+    }
+  });
+
+  app.get("/api/leaderboard/:gameType", async (req, res) => {
+    try {
+      const gameType = req.params.gameType;
+      const ageGroup = req.query.ageGroup as AgeGroup | undefined;
+      const leaderboard = await storage.getLeaderboard(gameType, ageGroup);
+      res.json(leaderboard);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch leaderboard" });
     }
   });
 
