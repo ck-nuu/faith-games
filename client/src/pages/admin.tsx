@@ -158,10 +158,7 @@ function MassPartsTab() {
 
   const createMutation = useMutation({
     mutationFn: async (data: z.infer<typeof massPartFormSchema>) => {
-      return apiRequest("/api/admin/mass-parts", {
-        method: "POST",
-        body: JSON.stringify({ ...data, ageGroups: data.ageGroups as AgeGroup[] }),
-      });
+      return apiRequest("POST", "/api/admin/mass-parts", { ...data, ageGroups: data.ageGroups as AgeGroup[] });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/mass-parts"] });
@@ -176,10 +173,7 @@ function MassPartsTab() {
 
   const updateMutation = useMutation({
     mutationFn: async (data: z.infer<typeof massPartFormSchema>) => {
-      return apiRequest(`/api/admin/mass-parts/${editItem!.id}`, {
-        method: "PUT",
-        body: JSON.stringify({ ...data, ageGroups: data.ageGroups as AgeGroup[] }),
-      });
+      return apiRequest("PUT", `/api/admin/mass-parts/${editItem!.id}`, { ...data, ageGroups: data.ageGroups as AgeGroup[] });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/mass-parts"] });
@@ -195,7 +189,7 @@ function MassPartsTab() {
 
   const deleteMutation = useMutation({
     mutationFn: async (id: number) => {
-      return apiRequest(`/api/admin/mass-parts/${id}`, { method: "DELETE" });
+      return apiRequest("DELETE", `/api/admin/mass-parts/${id}`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/mass-parts"] });
@@ -435,10 +429,7 @@ function LiturgicalObjectsTab() {
 
   const createMutation = useMutation({
     mutationFn: async (data: z.infer<typeof liturgicalObjectFormSchema>) => {
-      return apiRequest("/api/admin/liturgical-objects", {
-        method: "POST",
-        body: JSON.stringify({ ...data, ageGroups: data.ageGroups as AgeGroup[] }),
-      });
+      return apiRequest("POST", "/api/admin/liturgical-objects", { ...data, ageGroups: data.ageGroups as AgeGroup[] });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/liturgical-objects"] });
@@ -453,10 +444,7 @@ function LiturgicalObjectsTab() {
 
   const updateMutation = useMutation({
     mutationFn: async (data: z.infer<typeof liturgicalObjectFormSchema>) => {
-      return apiRequest(`/api/admin/liturgical-objects/${editItem!.id}`, {
-        method: "PUT",
-        body: JSON.stringify({ ...data, ageGroups: data.ageGroups as AgeGroup[] }),
-      });
+      return apiRequest("PUT", `/api/admin/liturgical-objects/${editItem!.id}`, { ...data, ageGroups: data.ageGroups as AgeGroup[] });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/liturgical-objects"] });
@@ -472,7 +460,7 @@ function LiturgicalObjectsTab() {
 
   const deleteMutation = useMutation({
     mutationFn: async (id: number) => {
-      return apiRequest(`/api/admin/liturgical-objects/${id}`, { method: "DELETE" });
+      return apiRequest("DELETE", `/api/admin/liturgical-objects/${id}`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/liturgical-objects"] });
@@ -719,10 +707,7 @@ function SaintsTab() {
     mutationFn: async (data: z.infer<typeof saintFormSchema>) => {
       const payload = { ...data, ageGroups: data.ageGroups as AgeGroup[] };
       if (!payload.imageUrl) delete (payload as any).imageUrl;
-      return apiRequest("/api/admin/saints", {
-        method: "POST",
-        body: JSON.stringify(payload),
-      });
+      return apiRequest("POST", "/api/admin/saints", payload);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/saints"] });
@@ -739,10 +724,7 @@ function SaintsTab() {
     mutationFn: async (data: z.infer<typeof saintFormSchema>) => {
       const payload = { ...data, ageGroups: data.ageGroups as AgeGroup[] };
       if (!payload.imageUrl) delete (payload as any).imageUrl;
-      return apiRequest(`/api/admin/saints/${editItem!.id}`, {
-        method: "PUT",
-        body: JSON.stringify(payload),
-      });
+      return apiRequest("PUT", `/api/admin/saints/${editItem!.id}`, payload);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/saints"] });
@@ -758,7 +740,7 @@ function SaintsTab() {
 
   const deleteMutation = useMutation({
     mutationFn: async (id: number) => {
-      return apiRequest(`/api/admin/saints/${id}`, { method: "DELETE" });
+      return apiRequest("DELETE", `/api/admin/saints/${id}`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/saints"] });
@@ -1032,10 +1014,7 @@ function SacramentsTab() {
 
   const createMutation = useMutation({
     mutationFn: async (data: z.infer<typeof sacramentFormSchema>) => {
-      return apiRequest("/api/admin/sacraments", {
-        method: "POST",
-        body: JSON.stringify({ ...data, ageGroups: data.ageGroups as AgeGroup[] }),
-      });
+      return apiRequest("POST", "/api/admin/sacraments", { ...data, ageGroups: data.ageGroups as AgeGroup[] });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/sacraments"] });
@@ -1050,10 +1029,7 @@ function SacramentsTab() {
 
   const updateMutation = useMutation({
     mutationFn: async (data: z.infer<typeof sacramentFormSchema>) => {
-      return apiRequest(`/api/admin/sacraments/${editItem!.id}`, {
-        method: "PUT",
-        body: JSON.stringify({ ...data, ageGroups: data.ageGroups as AgeGroup[] }),
-      });
+      return apiRequest("PUT", `/api/admin/sacraments/${editItem!.id}`, { ...data, ageGroups: data.ageGroups as AgeGroup[] });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/sacraments"] });
@@ -1069,7 +1045,7 @@ function SacramentsTab() {
 
   const deleteMutation = useMutation({
     mutationFn: async (id: number) => {
-      return apiRequest(`/api/admin/sacraments/${id}`, { method: "DELETE" });
+      return apiRequest("DELETE", `/api/admin/sacraments/${id}`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/sacraments"] });
@@ -1358,10 +1334,7 @@ function MassResponsesTab() {
       };
       if (!payload.audioUrl) delete (payload as any).audioUrl;
       if (!payload.explanation) delete (payload as any).explanation;
-      return apiRequest("/api/admin/mass-responses", {
-        method: "POST",
-        body: JSON.stringify(payload),
-      });
+      return apiRequest("POST", "/api/admin/mass-responses", payload);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/mass-responses"] });
@@ -1386,10 +1359,7 @@ function MassResponsesTab() {
       };
       if (!payload.audioUrl) delete (payload as any).audioUrl;
       if (!payload.explanation) delete (payload as any).explanation;
-      return apiRequest(`/api/admin/mass-responses/${editItem!.id}`, {
-        method: "PUT",
-        body: JSON.stringify(payload),
-      });
+      return apiRequest("PUT", `/api/admin/mass-responses/${editItem!.id}`, payload);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/mass-responses"] });
@@ -1405,7 +1375,7 @@ function MassResponsesTab() {
 
   const deleteMutation = useMutation({
     mutationFn: async (id: number) => {
-      return apiRequest(`/api/admin/mass-responses/${id}`, { method: "DELETE" });
+      return apiRequest("DELETE", `/api/admin/mass-responses/${id}`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/mass-responses"] });
@@ -1661,10 +1631,7 @@ function UsersTab() {
 
   const updateMutation = useMutation({
     mutationFn: async (data: z.infer<typeof userFormSchema>) => {
-      return apiRequest(`/api/admin/users/${editItem!.id}`, {
-        method: "PUT",
-        body: JSON.stringify(data),
-      });
+      return apiRequest("PUT", `/api/admin/users/${editItem!.id}`, data);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] });
@@ -1680,7 +1647,7 @@ function UsersTab() {
 
   const deleteMutation = useMutation({
     mutationFn: async (id: number) => {
-      return apiRequest(`/api/admin/users/${id}`, { method: "DELETE" });
+      return apiRequest("DELETE", `/api/admin/users/${id}`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] });
