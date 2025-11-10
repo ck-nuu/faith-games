@@ -592,15 +592,40 @@ function LiturgicalObjectsTab() {
               <FormField
                 control={form.control}
                 name="imageUrl"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Image URL</FormLabel>
-                    <FormControl>
-                      <Input {...field} placeholder="https://..." data-testid="input-liturgical-object-image-url" />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
+                render={({ field }) => {
+                  const [imageError, setImageError] = useState(false);
+                  const currentUrl = field.value;
+                  
+                  useEffect(() => {
+                    setImageError(false);
+                  }, [currentUrl]);
+
+                  return (
+                    <FormItem>
+                      <FormLabel>Image URL</FormLabel>
+                      <FormControl>
+                        <Input {...field} placeholder="https://..." data-testid="input-liturgical-object-image-url" />
+                      </FormControl>
+                      {field.value && (
+                        <div className="mt-2 border rounded-lg overflow-hidden bg-muted min-h-[12rem] flex items-center justify-center">
+                          {!imageError ? (
+                            <img 
+                              src={field.value} 
+                              alt="Preview" 
+                              className="w-full h-48 object-cover"
+                              onError={() => setImageError(true)}
+                            />
+                          ) : (
+                            <div className="text-sm text-muted-foreground p-4 text-center">
+                              Failed to load image. Please check the URL.
+                            </div>
+                          )}
+                        </div>
+                      )}
+                      <FormMessage />
+                    </FormItem>
+                  );
+                }}
               />
               <FormField
                 control={form.control}
@@ -914,15 +939,40 @@ function SaintsTab() {
               <FormField
                 control={form.control}
                 name="imageUrl"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Image URL (Optional)</FormLabel>
-                    <FormControl>
-                      <Input {...field} placeholder="https://..." data-testid="input-saint-image-url" />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
+                render={({ field }) => {
+                  const [imageError, setImageError] = useState(false);
+                  const currentUrl = field.value;
+                  
+                  useEffect(() => {
+                    setImageError(false);
+                  }, [currentUrl]);
+
+                  return (
+                    <FormItem>
+                      <FormLabel>Image URL (Optional)</FormLabel>
+                      <FormControl>
+                        <Input {...field} placeholder="https://..." data-testid="input-saint-image-url" />
+                      </FormControl>
+                      {field.value && (
+                        <div className="mt-2 border rounded-lg overflow-hidden bg-muted min-h-[12rem] flex items-center justify-center">
+                          {!imageError ? (
+                            <img 
+                              src={field.value} 
+                              alt="Preview" 
+                              className="w-full h-48 object-cover"
+                              onError={() => setImageError(true)}
+                            />
+                          ) : (
+                            <div className="text-sm text-muted-foreground p-4 text-center">
+                              Failed to load image. Please check the URL.
+                            </div>
+                          )}
+                        </div>
+                      )}
+                      <FormMessage />
+                    </FormItem>
+                  );
+                }}
               />
               <FormField
                 control={form.control}
