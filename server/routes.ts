@@ -30,6 +30,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             firstName: user.firstName,
             lastName: user.lastName,
             profileImageUrl: user.profileImageUrl,
+            isAdmin: user.isAdmin,
           },
         });
       } else {

@@ -19,6 +19,7 @@ interface UserData {
   firstName?: string;
   lastName?: string;
   profileImageUrl?: string;
+  isAdmin?: boolean;
 }
 
 export function AuthHeader() {
@@ -83,6 +84,14 @@ export function AuthHeader() {
             Profile
           </a>
         </DropdownMenuItem>
+        {user.isAdmin && (
+          <DropdownMenuItem asChild>
+            <a href="/admin" className="cursor-pointer" data-testid="link-admin">
+              <User className="mr-2 h-4 w-4" />
+              Admin Dashboard
+            </a>
+          </DropdownMenuItem>
+        )}
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
           <a href="/api/logout" className="cursor-pointer" data-testid="link-logout">

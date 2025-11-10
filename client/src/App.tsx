@@ -8,6 +8,7 @@ import Home from "@/pages/home";
 import GameSelection from "@/pages/game-selection";
 import OrderOfMass from "@/pages/order-of-mass";
 import NameThatObject from "@/pages/name-that-object";
+import Admin from "@/pages/admin";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -17,6 +18,7 @@ function Router() {
       <Route path="/games/:ageGroup" component={GameSelection} />
       <Route path="/games/:ageGroup/order-of-mass" component={OrderOfMass} />
       <Route path="/games/:ageGroup/name-that-object" component={NameThatObject} />
+      <Route path="/admin" component={Admin} />
       <Route component={NotFound} />
     </Switch>
   );
