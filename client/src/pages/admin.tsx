@@ -34,6 +34,13 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
@@ -1302,6 +1309,540 @@ function SacramentsTab() {
   );
 }
 
+function MassResponsesTab() {
+  const { toast } = useToast();
+  const [editItem, setEditItem] = useState<SelectMassResponse | null>(null);
+  const [deleteItem, setDeleteItem] = useState<SelectMassResponse | null>(null);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+
+  const { data: massResponses, isLoading } = useQuery<SelectMassResponse[]>({
+    queryKey: ["/api/admin/mass-responses"],
+  });
+
+  const form = useForm<z.infer<typeof massResponseFormSchema>>({
+    resolver: zodResolver(massResponseFormSchema),
+    defaultValues: {
+      priestPhrase: "",
+      correctResponse: "",
+      wrongOptions: "",
+      explanation: "",
+      audioUrl: "",
+      ageGroups: [],
+    },
+  });
+
+  const createMutation = useMutation({
+    mutationFn: async (data: z.infer<typeof massResponseFormSchema>) => {
+      const payload = {
+        priestPhrase: data.priestPhrase,
+        correctResponse: data.correctResponse,
+        wrongOptions: data.wrongOptions.split(',').map(s => s.trim()),
+        explanation: data.explanation,
+        audioUrl: data.audioUrl,
+        ageGroups: data.ageGroups as AgeGroup[],
+      };
+      if (!payload.audioUrl) delete (payload as any).audioUrl;
+      if (!payload.explanation) delete (payload as any).explanation;
+      return apiRequest("/api/admin/mass-responses", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/mass-responses"] });
+      toast({ title: "Success", description: "Mass response created successfully" });
+      setIsDialogOpen(false);
+      form.reset();
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to create mass response", variant: "destructive" });
+    },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: async (data: z.infer<typeof massResponseFormSchema>) => {
+      const payload = {
+        priestPhrase: data.priestPhrase,
+        correctResponse: data.correctResponse,
+        wrongOptions: data.wrongOptions.split(',').map(s => s.trim()),
+        explanation: data.explanation,
+        audioUrl: data.audioUrl,
+        ageGroups: data.ageGroups as AgeGroup[],
+      };
+      if (!payload.audioUrl) delete (payload as any).audioUrl;
+      if (!payload.explanation) delete (payload as any).explanation;
+      return apiRequest(`/api/admin/mass-responses/${editItem!.id}`, {
+        method: "PUT",
+        body: JSON.stringify(payload),
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/mass-responses"] });
+      toast({ title: "Success", description: "Mass response updated successfully" });
+      setIsDialogOpen(false);
+      setEditItem(null);
+      form.reset();
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to update mass response", variant: "destructive" });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (id: number) => {
+      return apiRequest(`/api/admin/mass-responses/${id}`, { method: "DELETE" });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/mass-responses"] });
+      toast({ title: "Success", description: "Mass response deleted successfully" });
+      setDeleteItem(null);
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to delete mass response", variant: "destructive" });
+    },
+  });
+
+  const onSubmit = (data: z.infer<typeof massResponseFormSchema>) => {
+    if (editItem) {
+      updateMutation.mutate(data);
+    } else {
+      createMutation.mutate(data);
+    }
+  };
+
+  const handleEdit = (item: SelectMassResponse) => {
+    setEditItem(item);
+    form.reset({
+      priestPhrase: item.priestPhrase,
+      correctResponse: item.correctResponse,
+      wrongOptions: item.wrongOptions.join(', '),
+      explanation: item.explanation || "",
+      audioUrl: item.audioUrl || "",
+      ageGroups: item.ageGroups,
+    });
+    setIsDialogOpen(true);
+  };
+
+  const handleAdd = () => {
+    setEditItem(null);
+    form.reset();
+    setIsDialogOpen(true);
+  };
+
+  if (isLoading) {
+    return <div className="text-center py-8 text-muted-foreground">Loading...</div>;
+  }
+
+  return (
+    <>
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle>Mass Responses Management</CardTitle>
+              <CardDescription>
+                Manage liturgical dialogue and responses for Mass participation games
+              </CardDescription>
+            </div>
+            <Button onClick={handleAdd} data-testid="button-add-mass-response">
+              <Plus className="h-4 w-4 mr-2" />
+              Add Mass Response
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            {massResponses?.map((item) => (
+              <div key={item.id} className="border rounded-lg p-4" data-testid={`mass-response-${item.id}`}>
+                <div className="flex items-start justify-between">
+                  <div className="flex-1">
+                    <div className="text-sm text-muted-foreground mb-1">Priest:</div>
+                    <div className="font-medium mb-2">{item.priestPhrase}</div>
+                    <div className="text-sm text-muted-foreground mb-1">Response:</div>
+                    <div className="font-medium mb-3">{item.correctResponse}</div>
+                    <div className="flex gap-2">
+                      {item.ageGroups.map((ag) => (
+                        <span key={ag} className="text-xs px-2 py-1 bg-primary/10 rounded">
+                          {AGE_GROUPS.find((g) => g.id === ag)?.label}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="flex gap-2 ml-4">
+                    <Button variant="outline" size="sm" onClick={() => handleEdit(item)} data-testid={`button-edit-mass-response-${item.id}`}>
+                      <Pencil className="h-4 w-4" />
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={() => setDeleteItem(item)} data-testid={`button-delete-mass-response-${item.id}`}>
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+
+      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{editItem ? "Edit Mass Response" : "Add Mass Response"}</DialogTitle>
+            <DialogDescription>
+              {editItem ? "Update the mass response details" : "Create a new mass response"}
+            </DialogDescription>
+          </DialogHeader>
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+              <FormField
+                control={form.control}
+                name="priestPhrase"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Priest Phrase</FormLabel>
+                    <FormControl>
+                      <Input {...field} placeholder="The Lord be with you" data-testid="input-mass-response-priest-phrase" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="correctResponse"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Correct Response</FormLabel>
+                    <FormControl>
+                      <Input {...field} placeholder="And with your spirit" data-testid="input-mass-response-correct-response" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="wrongOptions"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Wrong Options (comma-separated)</FormLabel>
+                    <FormControl>
+                      <Input {...field} placeholder="And also with you, And to you too, Amen" data-testid="input-mass-response-wrong-options" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="explanation"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Explanation (Optional)</FormLabel>
+                    <FormControl>
+                      <Textarea {...field} placeholder="Catechetical explanation..." data-testid="input-mass-response-explanation" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="audioUrl"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Audio URL (Optional)</FormLabel>
+                    <FormControl>
+                      <Input {...field} placeholder="https://..." data-testid="input-mass-response-audio-url" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="ageGroups"
+                render={() => (
+                  <FormItem>
+                    <FormLabel>Age Groups</FormLabel>
+                    <FormDescription>Select the age groups for this content</FormDescription>
+                    {AGE_GROUPS.map((group) => (
+                      <FormField
+                        key={group.id}
+                        control={form.control}
+                        name="ageGroups"
+                        render={({ field }) => (
+                          <FormItem className="flex items-center space-x-3 space-y-0">
+                            <FormControl>
+                              <Checkbox
+                                checked={field.value?.includes(group.id)}
+                                onCheckedChange={(checked) => {
+                                  return checked
+                                    ? field.onChange([...field.value, group.id])
+                                    : field.onChange(field.value?.filter((val) => val !== group.id));
+                                }}
+                                data-testid={`checkbox-mass-response-age-group-${group.id}`}
+                              />
+                            </FormControl>
+                            <FormLabel className="font-normal">{group.label}</FormLabel>
+                          </FormItem>
+                        )}
+                      />
+                    ))}
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <DialogFooter>
+                <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" data-testid="button-submit-mass-response">
+                  {editItem ? "Update" : "Create"}
+                </Button>
+              </DialogFooter>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
+
+      <AlertDialog open={!!deleteItem} onOpenChange={() => setDeleteItem(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently delete this mass response. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={() => deleteItem && deleteMutation.mutate(deleteItem.id)} data-testid="button-confirm-delete">
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  );
+}
+
+function UsersTab() {
+  const { toast } = useToast();
+  const [editItem, setEditItem] = useState<SelectUser | null>(null);
+  const [deleteItem, setDeleteItem] = useState<SelectUser | null>(null);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+
+  const { data: users, isLoading } = useQuery<SelectUser[]>({
+    queryKey: ["/api/admin/users"],
+  });
+
+  const form = useForm<z.infer<typeof userFormSchema>>({
+    resolver: zodResolver(userFormSchema),
+    defaultValues: {
+      displayName: "",
+      ageGroup: null,
+      isAdmin: false,
+    },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: async (data: z.infer<typeof userFormSchema>) => {
+      return apiRequest(`/api/admin/users/${editItem!.id}`, {
+        method: "PUT",
+        body: JSON.stringify(data),
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] });
+      toast({ title: "Success", description: "User updated successfully" });
+      setIsDialogOpen(false);
+      setEditItem(null);
+      form.reset();
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to update user", variant: "destructive" });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (id: number) => {
+      return apiRequest(`/api/admin/users/${id}`, { method: "DELETE" });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] });
+      toast({ title: "Success", description: "User deleted successfully" });
+      setDeleteItem(null);
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to delete user", variant: "destructive" });
+    },
+  });
+
+  const onSubmit = (data: z.infer<typeof userFormSchema>) => {
+    updateMutation.mutate(data);
+  };
+
+  const handleEdit = (item: SelectUser) => {
+    setEditItem(item);
+    form.reset({
+      displayName: item.displayName || "",
+      ageGroup: item.ageGroup || null,
+      isAdmin: item.isAdmin,
+    });
+    setIsDialogOpen(true);
+  };
+
+  if (isLoading) {
+    return <div className="text-center py-8 text-muted-foreground">Loading...</div>;
+  }
+
+  return (
+    <>
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle>Users Management</CardTitle>
+              <CardDescription>
+                Manage user accounts, roles, and permissions
+              </CardDescription>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            {users?.map((item) => (
+              <div key={item.id} className="border rounded-lg p-4" data-testid={`user-${item.id}`}>
+                <div className="flex items-start justify-between">
+                  <div className="flex-1">
+                    <div className="font-medium text-lg mb-1">{item.email}</div>
+                    {item.displayName && <div className="text-sm mb-2">Display Name: {item.displayName}</div>}
+                    <div className="flex gap-2 items-center mb-2">
+                      <span className={`text-xs px-2 py-1 rounded ${item.isAdmin ? 'bg-primary text-primary-foreground' : 'bg-muted'}`}>
+                        {item.isAdmin ? 'Admin' : 'User'}
+                      </span>
+                      {item.ageGroup && (
+                        <span className="text-xs px-2 py-1 bg-primary/10 rounded">
+                          {AGE_GROUPS.find((g) => g.id === item.ageGroup)?.label}
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-xs text-muted-foreground">
+                      Created: {new Date(item.createdAt).toLocaleDateString()}
+                    </div>
+                  </div>
+                  <div className="flex gap-2 ml-4">
+                    <Button variant="outline" size="sm" onClick={() => handleEdit(item)} data-testid={`button-edit-user-${item.id}`}>
+                      <Pencil className="h-4 w-4" />
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={() => setDeleteItem(item)} data-testid={`button-delete-user-${item.id}`}>
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+
+      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Edit User</DialogTitle>
+            <DialogDescription>
+              Update the user details and permissions
+            </DialogDescription>
+          </DialogHeader>
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+              <FormField
+                control={form.control}
+                name="displayName"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Display Name (Optional)</FormLabel>
+                    <FormControl>
+                      <Input {...field} placeholder="John Doe" data-testid="input-user-display-name" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="ageGroup"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Age Group (Optional)</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value || undefined}>
+                      <FormControl>
+                        <SelectTrigger data-testid="select-user-age-group">
+                          <SelectValue placeholder="Select age group" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="none">None</SelectItem>
+                        {AGE_GROUPS.map((group) => (
+                          <SelectItem key={group.id} value={group.id}>
+                            {group.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="isAdmin"
+                render={({ field }) => (
+                  <FormItem className="flex items-center space-x-3 space-y-0">
+                    <FormControl>
+                      <Checkbox
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                        data-testid="checkbox-user-is-admin"
+                      />
+                    </FormControl>
+                    <FormLabel className="font-normal">Administrator</FormLabel>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <DialogFooter>
+                <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" data-testid="button-submit-user">
+                  Update
+                </Button>
+              </DialogFooter>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
+
+      <AlertDialog open={!!deleteItem} onOpenChange={() => setDeleteItem(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently delete "{deleteItem?.email}". This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={() => deleteItem && deleteMutation.mutate(deleteItem.id)} data-testid="button-confirm-delete">
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  );
+}
+
 export default function Admin() {
   const [, setLocation] = useLocation();
   const { data, isLoading } = useQuery<{ user: UserData | null }>({
@@ -1376,7 +1917,7 @@ export default function Admin() {
       </div>
 
       <Tabs defaultValue="mass-parts" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-4" data-testid="tabs-admin">
+        <TabsList className="grid w-full grid-cols-6" data-testid="tabs-admin">
           <TabsTrigger value="mass-parts" data-testid="tab-mass-parts">
             <Cross className="h-4 w-4 mr-2" />
             Mass Parts
@@ -1392,6 +1933,14 @@ export default function Admin() {
           <TabsTrigger value="saints" data-testid="tab-saints">
             <Shield className="h-4 w-4 mr-2" />
             Saints
+          </TabsTrigger>
+          <TabsTrigger value="mass-responses" data-testid="tab-mass-responses">
+            <BookOpen className="h-4 w-4 mr-2" />
+            Responses
+          </TabsTrigger>
+          <TabsTrigger value="users" data-testid="tab-users">
+            <Users className="h-4 w-4 mr-2" />
+            Users
           </TabsTrigger>
         </TabsList>
 
@@ -1409,6 +1958,14 @@ export default function Admin() {
 
         <TabsContent value="saints">
           <SaintsTab />
+        </TabsContent>
+
+        <TabsContent value="mass-responses">
+          <MassResponsesTab />
+        </TabsContent>
+
+        <TabsContent value="users">
+          <UsersTab />
         </TabsContent>
       </Tabs>
     </div>
