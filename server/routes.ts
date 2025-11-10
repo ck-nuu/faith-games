@@ -5,6 +5,7 @@ import { isAuthenticated } from "./replitAuth";
 import { z } from "zod";
 import { insertGameProgressSchema, type AgeGroup } from "@shared/schema";
 import adminRouter from "./routes/admin";
+import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
 
 const ageGroupSchema = z.enum(["children", "teens", "young-adults"]);
 
@@ -121,6 +122,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(leaderboard);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch leaderboard" });
+    }
+  });
+
+  // Object storage endpoints for image uploads
+  app.post("/api/images/upload", isAuthenticated, async (req, res) => {
+    try {
+      const objectStorageService = new ObjectStorageService();
+      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
+      res.json({ uploadURL });
+    } catch (error) {
+      console.error("Error getting upload URL:", error);
+      res.status(500).json({ error: "Failed to get upload URL" });
+    }
+  });
+
+  app.get("/objects/:objectPath(*)", async (req, res) => {
+    try {
+      const objectStorageService = new ObjectStorageService();
+      const objectFile = await objectStorageService.getObjectEntityFile(req.path);
+      objectStorageService.downloadObject(objectFile, res);
+    } catch (error) {
+      console.error("Error serving object:", error);
+      if (error instanceof ObjectNotFoundError) {
+        return res.sendStatus(404);
+      }
+      return res.sendStatus(500);
     }
   });
 

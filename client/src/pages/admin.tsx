@@ -3,6 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { useLocation, Switch, Route, Link } from "wouter";
 import { Shield, Database, Cross, Sparkles, Plus, Pencil, Trash2, Users, BookOpen, Church, LogOut } from "lucide-react";
+import { ObjectUploader } from "@/components/ObjectUploader";
 import {
   Sidebar,
   SidebarContent,
@@ -134,6 +135,28 @@ const userFormSchema = z.object({
   ageGroup: z.string().nullable(),
   isAdmin: z.boolean(),
 });
+
+function normalizeUploadedPath(uploadedUrl: string): string {
+  if (!uploadedUrl.startsWith("https://storage.googleapis.com/")) {
+    return uploadedUrl;
+  }
+
+  const url = new URL(uploadedUrl);
+  const rawObjectPath = url.pathname;
+  const privateObjectDir = import.meta.env.PRIVATE_OBJECT_DIR || "";
+  
+  let objectEntityDir = privateObjectDir;
+  if (!objectEntityDir.endsWith("/")) {
+    objectEntityDir = `${objectEntityDir}/`;
+  }
+
+  if (!rawObjectPath.startsWith(objectEntityDir)) {
+    return rawObjectPath;
+  }
+
+  const entityId = rawObjectPath.slice(objectEntityDir.length);
+  return `/objects/${entityId}`;
+}
 
 function MassPartsTab() {
   const { toast } = useToast();
@@ -411,6 +434,7 @@ function LiturgicalObjectsTab() {
   const [editItem, setEditItem] = useState<SelectLiturgicalObject | null>(null);
   const [deleteItem, setDeleteItem] = useState<SelectLiturgicalObject | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [uploadMode, setUploadMode] = useState<"upload" | "url">("url");
 
   const { data: objects, isLoading } = useQuery<SelectLiturgicalObject[]>({
     queryKey: ["/api/admin/liturgical-objects"],
@@ -489,12 +513,14 @@ function LiturgicalObjectsTab() {
       funFact: item.funFact || "",
       ageGroups: item.ageGroups,
     });
+    setUploadMode("url");
     setIsDialogOpen(true);
   };
 
   const handleAdd = () => {
     setEditItem(null);
     form.reset();
+    setUploadMode("url");
     setIsDialogOpen(true);
   };
 
@@ -602,10 +628,59 @@ function LiturgicalObjectsTab() {
 
                   return (
                     <FormItem>
-                      <FormLabel>Image URL</FormLabel>
-                      <FormControl>
-                        <Input {...field} placeholder="https://..." data-testid="input-liturgical-object-image-url" />
-                      </FormControl>
+                      <FormLabel>Image</FormLabel>
+                      
+                      <div className="flex gap-4 mb-2">
+                        <label className="flex items-center gap-2">
+                          <input
+                            type="radio"
+                            checked={uploadMode === "url"}
+                            onChange={() => setUploadMode("url")}
+                            data-testid="radio-url-mode"
+                          />
+                          <span className="text-sm">Paste URL</span>
+                        </label>
+                        <label className="flex items-center gap-2">
+                          <input
+                            type="radio"
+                            checked={uploadMode === "upload"}
+                            onChange={() => setUploadMode("upload")}
+                            data-testid="radio-upload-mode"
+                          />
+                          <span className="text-sm">Upload Image</span>
+                        </label>
+                      </div>
+
+                      {uploadMode === "url" ? (
+                        <FormControl>
+                          <Input {...field} placeholder="https://..." data-testid="input-liturgical-object-image-url" />
+                        </FormControl>
+                      ) : (
+                        <ObjectUploader
+                          maxNumberOfFiles={1}
+                          maxFileSize={10485760}
+                          allowedFileTypes={["image/*"]}
+                          onGetUploadParameters={async () => {
+                            const response = await fetch("/api/images/upload", { 
+                              method: "POST",
+                              credentials: "include"
+                            });
+                            const { uploadURL } = await response.json();
+                            return { method: "PUT", url: uploadURL };
+                          }}
+                          onComplete={(result) => {
+                            if (result.successful?.[0]?.uploadURL) {
+                              const uploadedUrl = result.successful[0].uploadURL.split("?")[0];
+                              const normalizedPath = normalizeUploadedPath(uploadedUrl);
+                              field.onChange(normalizedPath);
+                            }
+                          }}
+                          buttonVariant="outline"
+                        >
+                          Upload Image File
+                        </ObjectUploader>
+                      )}
+
                       {field.value && (
                         <div className="mt-2 border rounded-lg overflow-hidden bg-muted min-h-[12rem] flex items-center justify-center">
                           {!imageError ? (
@@ -710,6 +785,7 @@ function SaintsTab() {
   const [editItem, setEditItem] = useState<SelectSaint | null>(null);
   const [deleteItem, setDeleteItem] = useState<SelectSaint | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [uploadMode, setUploadMode] = useState<"upload" | "url">("url");
 
   const { data: saints, isLoading } = useQuery<SelectSaint[]>({
     queryKey: ["/api/admin/saints"],
@@ -796,12 +872,14 @@ function SaintsTab() {
       imageUrl: item.imageUrl || "",
       ageGroups: item.ageGroups,
     });
+    setUploadMode("url");
     setIsDialogOpen(true);
   };
 
   const handleAdd = () => {
     setEditItem(null);
     form.reset();
+    setUploadMode("url");
     setIsDialogOpen(true);
   };
 
@@ -949,10 +1027,59 @@ function SaintsTab() {
 
                   return (
                     <FormItem>
-                      <FormLabel>Image URL (Optional)</FormLabel>
-                      <FormControl>
-                        <Input {...field} placeholder="https://..." data-testid="input-saint-image-url" />
-                      </FormControl>
+                      <FormLabel>Image (Optional)</FormLabel>
+                      
+                      <div className="flex gap-4 mb-2">
+                        <label className="flex items-center gap-2">
+                          <input
+                            type="radio"
+                            checked={uploadMode === "url"}
+                            onChange={() => setUploadMode("url")}
+                            data-testid="radio-url-mode"
+                          />
+                          <span className="text-sm">Paste URL</span>
+                        </label>
+                        <label className="flex items-center gap-2">
+                          <input
+                            type="radio"
+                            checked={uploadMode === "upload"}
+                            onChange={() => setUploadMode("upload")}
+                            data-testid="radio-upload-mode"
+                          />
+                          <span className="text-sm">Upload Image</span>
+                        </label>
+                      </div>
+
+                      {uploadMode === "url" ? (
+                        <FormControl>
+                          <Input {...field} placeholder="https://..." data-testid="input-saint-image-url" />
+                        </FormControl>
+                      ) : (
+                        <ObjectUploader
+                          maxNumberOfFiles={1}
+                          maxFileSize={10485760}
+                          allowedFileTypes={["image/*"]}
+                          onGetUploadParameters={async () => {
+                            const response = await fetch("/api/images/upload", { 
+                              method: "POST",
+                              credentials: "include"
+                            });
+                            const { uploadURL } = await response.json();
+                            return { method: "PUT", url: uploadURL };
+                          }}
+                          onComplete={(result) => {
+                            if (result.successful?.[0]?.uploadURL) {
+                              const uploadedUrl = result.successful[0].uploadURL.split("?")[0];
+                              const normalizedPath = normalizeUploadedPath(uploadedUrl);
+                              field.onChange(normalizedPath);
+                            }
+                          }}
+                          buttonVariant="outline"
+                        >
+                          Upload Image File
+                        </ObjectUploader>
+                      )}
+
                       {field.value && (
                         <div className="mt-2 border rounded-lg overflow-hidden bg-muted min-h-[12rem] flex items-center justify-center">
                           {!imageError ? (
