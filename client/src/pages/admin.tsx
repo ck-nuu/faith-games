@@ -1996,8 +1996,8 @@ export default function Admin() {
     <SidebarProvider>
       <div className="flex h-screen w-full overflow-hidden">
         <AdminSidebar user={user} />
-        <SidebarInset className="flex-1">
-          <div className="h-full overflow-y-auto">
+        <SidebarInset className="flex min-h-0 flex-1 overflow-hidden">
+          <div className="flex-1 overflow-y-auto">
             <div className="container mx-auto px-6 py-8">
               <Switch>
                 <Route path="/admin/mass-parts">
