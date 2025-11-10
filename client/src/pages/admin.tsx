@@ -1994,57 +1994,59 @@ export default function Admin() {
 
   return (
     <SidebarProvider>
-      <div className="flex h-screen w-full">
+      <div className="flex h-screen w-full overflow-hidden">
         <AdminSidebar user={user} />
-        <SidebarInset className="flex-1 overflow-auto">
-          <div className="container mx-auto px-6 py-8">
-            <Switch>
-              <Route path="/admin/mass-parts">
-                <div className="mb-6">
-                  <h1 className="text-2xl font-serif font-bold text-primary mb-1">Mass Parts</h1>
-                  <p className="text-sm text-muted-foreground">Manage Mass part sequences and descriptions</p>
-                </div>
-                <MassPartsTab />
-              </Route>
-              <Route path="/admin/objects">
-                <div className="mb-6">
-                  <h1 className="text-2xl font-serif font-bold text-primary mb-1">Liturgical Objects</h1>
-                  <p className="text-sm text-muted-foreground">Manage sacred objects and their descriptions</p>
-                </div>
-                <LiturgicalObjectsTab />
-              </Route>
-              <Route path="/admin/sacraments">
-                <div className="mb-6">
-                  <h1 className="text-2xl font-serif font-bold text-primary mb-1">Sacraments</h1>
-                  <p className="text-sm text-muted-foreground">Manage sacramental teachings and content</p>
-                </div>
-                <SacramentsTab />
-              </Route>
-              <Route path="/admin/saints">
-                <div className="mb-6">
-                  <h1 className="text-2xl font-serif font-bold text-primary mb-1">Saints</h1>
-                  <p className="text-sm text-muted-foreground">Manage saint biographies and feast days</p>
-                </div>
-                <SaintsTab />
-              </Route>
-              <Route path="/admin/responses">
-                <div className="mb-6">
-                  <h1 className="text-2xl font-serif font-bold text-primary mb-1">Mass Responses</h1>
-                  <p className="text-sm text-muted-foreground">Manage liturgical responses and phrases</p>
-                </div>
-                <MassResponsesTab />
-              </Route>
-              <Route path="/admin/users">
-                <div className="mb-6">
-                  <h1 className="text-2xl font-serif font-bold text-primary mb-1">User Management</h1>
-                  <p className="text-sm text-muted-foreground">Manage user accounts and permissions</p>
-                </div>
-                <UsersTab />
-              </Route>
-              <Route path="/admin">
-                <Redirect to="/admin/mass-parts" />
-              </Route>
-            </Switch>
+        <SidebarInset className="flex-1">
+          <div className="h-full overflow-y-auto">
+            <div className="container mx-auto px-6 py-8">
+              <Switch>
+                <Route path="/admin/mass-parts">
+                  <div className="mb-6">
+                    <h1 className="text-2xl font-serif font-bold text-primary mb-1">Mass Parts</h1>
+                    <p className="text-sm text-muted-foreground">Manage Mass part sequences and descriptions</p>
+                  </div>
+                  <MassPartsTab />
+                </Route>
+                <Route path="/admin/objects">
+                  <div className="mb-6">
+                    <h1 className="text-2xl font-serif font-bold text-primary mb-1">Liturgical Objects</h1>
+                    <p className="text-sm text-muted-foreground">Manage sacred objects and their descriptions</p>
+                  </div>
+                  <LiturgicalObjectsTab />
+                </Route>
+                <Route path="/admin/sacraments">
+                  <div className="mb-6">
+                    <h1 className="text-2xl font-serif font-bold text-primary mb-1">Sacraments</h1>
+                    <p className="text-sm text-muted-foreground">Manage sacramental teachings and content</p>
+                  </div>
+                  <SacramentsTab />
+                </Route>
+                <Route path="/admin/saints">
+                  <div className="mb-6">
+                    <h1 className="text-2xl font-serif font-bold text-primary mb-1">Saints</h1>
+                    <p className="text-sm text-muted-foreground">Manage saint biographies and feast days</p>
+                  </div>
+                  <SaintsTab />
+                </Route>
+                <Route path="/admin/responses">
+                  <div className="mb-6">
+                    <h1 className="text-2xl font-serif font-bold text-primary mb-1">Mass Responses</h1>
+                    <p className="text-sm text-muted-foreground">Manage liturgical responses and phrases</p>
+                  </div>
+                  <MassResponsesTab />
+                </Route>
+                <Route path="/admin/users">
+                  <div className="mb-6">
+                    <h1 className="text-2xl font-serif font-bold text-primary mb-1">User Management</h1>
+                    <p className="text-sm text-muted-foreground">Manage user accounts and permissions</p>
+                  </div>
+                  <UsersTab />
+                </Route>
+                <Route path="/admin">
+                  <Redirect to="/admin/mass-parts" />
+                </Route>
+              </Switch>
+            </div>
           </div>
         </SidebarInset>
       </div>
