@@ -28,6 +28,7 @@ export default function NameThatObject() {
   const [showMatchDialog, setShowMatchDialog] = useState(false);
   const [currentMatch, setCurrentMatch] = useState<SelectLiturgicalObject | null>(null);
   const [isChecking, setIsChecking] = useState(false);
+  const [imagesPreloaded, setImagesPreloaded] = useState(false);
 
   useEffect(() => {
     if (!ageGroup || !["children", "teens", "young-adults"].includes(ageGroup)) {
@@ -41,9 +42,27 @@ export default function NameThatObject() {
 
   useEffect(() => {
     if (objectsData && objectsData.length > 0) {
-      initializeGame();
+      preloadImages();
     }
   }, [objectsData]);
+
+  const preloadImages = async () => {
+    if (!objectsData) return;
+    
+    setImagesPreloaded(false);
+    const imagePromises = objectsData.map((obj) => {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = resolve;
+        img.onerror = resolve;
+        img.src = obj.imageUrl;
+      });
+    });
+
+    await Promise.all(imagePromises);
+    setImagesPreloaded(true);
+    initializeGame();
+  };
 
   const initializeGame = () => {
     if (!objectsData) return;
@@ -146,12 +165,14 @@ export default function NameThatObject() {
     return null;
   }
 
-  if (isLoading) {
+  if (isLoading || !imagesPreloaded) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center space-y-4">
           <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="text-muted-foreground">Loading game...</p>
+          <p className="text-muted-foreground">
+            {isLoading ? "Loading game..." : "Preparing images..."}
+          </p>
         </div>
       </div>
     );
@@ -211,55 +232,70 @@ export default function NameThatObject() {
 
         <div className={`grid ${gridCols} gap-4`}>
           {cards.map((card) => (
-            <Card
+            <div
               key={card.id}
               onClick={() => handleCardClick(card.id)}
               className={`
-                aspect-square cursor-pointer transition-all duration-300 hover-elevate active-elevate-2
+                aspect-square cursor-pointer perspective-1000
                 ${card.isMatched ? "opacity-50 cursor-default" : ""}
-                ${!card.isFlipped && !card.isMatched ? "bg-gradient-to-br from-primary/10 to-accent/20" : ""}
               `}
               data-testid={`card-${card.id}`}
+              style={{ perspective: "1000px" }}
             >
-              <CardContent className="h-full p-4 flex items-center justify-center">
-                {!card.isFlipped && !card.isMatched ? (
-                  <div className="text-center">
-                    <Sparkles className="w-8 h-8 text-primary mx-auto mb-2" />
-                    <p className="text-xs text-muted-foreground font-medium">Tap to flip</p>
-                  </div>
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center">
-                    {card.type === "name" ? (
-                      <h3 className="font-friendly font-semibold text-center text-sm md:text-base px-2">
-                        {card.content}
-                      </h3>
-                    ) : (
-                      <div className="w-full h-full rounded-md overflow-hidden flex items-center justify-center">
-                        <img 
-                          src={card.content} 
-                          alt="Liturgical object" 
-                          className="w-full h-full object-cover"
-                          onError={(e) => {
-                            (e.target as HTMLImageElement).style.display = 'none';
-                            const parent = (e.target as HTMLImageElement).parentElement;
-                            if (parent) {
-                              parent.innerHTML = `
-                                <div class="text-center p-2">
-                                  <div class="w-12 h-12 md:w-16 md:h-16 mx-auto bg-primary/10 rounded-full flex items-center justify-center mb-2">
-                                    <span class="text-2xl md:text-3xl">📿</span>
-                                  </div>
-                                  <p class="text-xs text-muted-foreground">Liturgical Object</p>
-                                </div>
-                              `;
-                            }
-                          }}
-                        />
-                      </div>
-                    )}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
+              <div
+                className={`
+                  relative w-full h-full transition-transform duration-500 ease-out
+                  ${card.isFlipped || card.isMatched ? "[transform:rotateY(180deg)]" : ""}
+                `}
+                style={{
+                  transformStyle: "preserve-3d",
+                  willChange: "transform"
+                }}
+              >
+                <Card
+                  className="absolute inset-0 backface-hidden bg-gradient-to-br from-primary/10 to-accent/20 hover-elevate active-elevate-2"
+                  style={{
+                    backfaceVisibility: "hidden",
+                    WebkitBackfaceVisibility: "hidden"
+                  }}
+                >
+                  <CardContent className="h-full p-4 flex items-center justify-center">
+                    <div className="text-center">
+                      <Sparkles className="w-8 h-8 text-primary mx-auto mb-2" />
+                      <p className="text-xs text-muted-foreground font-medium">Tap to flip</p>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card
+                  className="absolute inset-0 backface-hidden [transform:rotateY(180deg)]"
+                  style={{
+                    backfaceVisibility: "hidden",
+                    WebkitBackfaceVisibility: "hidden",
+                    transform: "rotateY(180deg)"
+                  }}
+                >
+                  <CardContent className="h-full p-4 flex items-center justify-center">
+                    <div className="w-full h-full flex items-center justify-center">
+                      {card.type === "name" ? (
+                        <h3 className="font-friendly font-semibold text-center text-sm md:text-base px-2">
+                          {card.content}
+                        </h3>
+                      ) : (
+                        <div className="w-full h-full rounded-md overflow-hidden flex items-center justify-center">
+                          <img 
+                            src={card.content} 
+                            alt="Liturgical object" 
+                            className="w-full h-full object-cover"
+                            loading="eager"
+                          />
+                        </div>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+            </div>
           ))}
         </div>
 
