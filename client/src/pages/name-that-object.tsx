@@ -252,30 +252,31 @@ export default function NameThatObject() {
                   willChange: "transform"
                 }}
               >
-                <Card
-                  className="absolute inset-0 backface-hidden bg-gradient-to-br from-primary/10 to-accent/20 hover-elevate active-elevate-2"
+                <div
+                  className="absolute inset-0 backface-hidden rounded-lg border bg-card shadow-sm hover-elevate active-elevate-2"
                   style={{
                     backfaceVisibility: "hidden",
                     WebkitBackfaceVisibility: "hidden"
                   }}
                 >
-                  <CardContent className="h-full p-4 flex items-center justify-center">
+                  <div className="absolute inset-0 bg-gradient-to-br from-primary/10 to-accent/20 rounded-lg" />
+                  <div className="relative h-full p-4 flex items-center justify-center">
                     <div className="text-center">
                       <Sparkles className="w-8 h-8 text-primary mx-auto mb-2" />
                       <p className="text-xs text-muted-foreground font-medium">Tap to flip</p>
                     </div>
-                  </CardContent>
-                </Card>
+                  </div>
+                </div>
 
-                <Card
-                  className="absolute inset-0 backface-hidden [transform:rotateY(180deg)]"
+                <div
+                  className="absolute inset-0 backface-hidden rounded-lg border bg-card shadow-sm [transform:rotateY(180deg)]"
                   style={{
                     backfaceVisibility: "hidden",
                     WebkitBackfaceVisibility: "hidden",
                     transform: "rotateY(180deg)"
                   }}
                 >
-                  <CardContent className="h-full p-4 flex items-center justify-center">
+                  <div className="relative h-full p-4 flex items-center justify-center">
                     <div className="w-full h-full flex items-center justify-center">
                       {card.type === "name" ? (
                         <h3 className="font-friendly font-semibold text-center text-sm md:text-base px-2">
@@ -292,8 +293,8 @@ export default function NameThatObject() {
                         </div>
                       )}
                     </div>
-                  </CardContent>
-                </Card>
+                  </div>
+                </div>
               </div>
             </div>
           ))}
