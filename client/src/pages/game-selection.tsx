@@ -57,64 +57,65 @@ export default function GameSelection() {
   return (
     <div className="min-h-screen bg-background">
       <div className="border-b bg-card">
-        <div className="max-w-6xl mx-auto px-4 py-6">
-          <div className="flex items-center justify-between flex-wrap gap-4">
-            <div className="flex items-center gap-4">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 sm:py-6">
+          <div className="flex items-center justify-between flex-wrap gap-3 sm:gap-4">
+            <div className="flex items-center gap-3 sm:gap-4">
               <Button
                 variant="ghost"
                 size="icon"
                 onClick={() => setLocation("/")}
                 data-testid="button-back-home"
+                className="touch-manipulation"
               >
                 <ArrowLeft className="w-5 h-5" />
               </Button>
               <div>
-                <h1 className="font-heading text-2xl md:text-3xl font-bold text-foreground">
+                <h1 className="font-heading text-xl sm:text-2xl md:text-3xl font-bold text-foreground">
                   Choose Your Game
                 </h1>
-                <p className="text-muted-foreground">
+                <p className="text-sm sm:text-base text-muted-foreground">
                   {AGE_GROUP_LABELS[ageGroup]}
                 </p>
               </div>
             </div>
-            <Badge variant="secondary" className="text-sm px-4 py-2">
+            <Badge variant="secondary" className="text-xs sm:text-sm px-3 sm:px-4 py-1.5 sm:py-2">
               {AGE_GROUP_LABELS[ageGroup]}
             </Badge>
           </div>
         </div>
       </div>
 
-      <div className="max-w-6xl mx-auto px-4 py-12 md:py-20">
-        <div className="grid md:grid-cols-2 gap-8 mb-16">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12 md:py-20">
+        <div className="grid sm:grid-cols-2 gap-4 sm:gap-6 md:gap-8 mb-12 sm:mb-16">
           {games.map((game) => {
             const Icon = game.icon;
             return (
               <Card
                 key={game.id}
-                className="hover-elevate active-elevate-2 transition-all duration-300 cursor-pointer overflow-hidden"
+                className="hover-elevate active-elevate-2 transition-all duration-300 cursor-pointer overflow-hidden touch-manipulation"
                 onClick={() => setLocation(game.path)}
                 data-testid={`card-game-${game.id}`}
               >
                 <div className={`h-2 bg-gradient-to-r ${game.color}`} />
-                <CardHeader className="space-y-6 pt-8">
-                  <div className="w-20 h-20 rounded-xl bg-gradient-to-br from-primary/10 to-accent/20 flex items-center justify-center mx-auto">
-                    <Icon className="w-10 h-10 text-primary" />
+                <CardHeader className="space-y-4 sm:space-y-6 pt-6 sm:pt-8 px-4 sm:px-6">
+                  <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl bg-gradient-to-br from-primary/10 to-accent/20 flex items-center justify-center mx-auto">
+                    <Icon className="w-8 h-8 sm:w-10 sm:h-10 text-primary" />
                   </div>
-                  <div className="text-center space-y-3">
-                    <CardTitle className="font-heading text-2xl">{game.title}</CardTitle>
-                    <CardDescription className="text-base leading-relaxed">
+                  <div className="text-center space-y-2 sm:space-y-3">
+                    <CardTitle className="font-heading text-xl sm:text-2xl">{game.title}</CardTitle>
+                    <CardDescription className="text-sm sm:text-base leading-relaxed px-2">
                       {game.description}
                     </CardDescription>
                   </div>
                 </CardHeader>
-                <CardContent className="space-y-4 pb-8">
+                <CardContent className="space-y-3 sm:space-y-4 pb-6 sm:pb-8 px-4 sm:px-6">
                   <div className="flex items-center justify-center gap-2">
-                    <Badge variant="outline" className="font-medium">
+                    <Badge variant="outline" className="text-xs sm:text-sm font-medium">
                       {game.difficulty}
                     </Badge>
                   </div>
                   <Button
-                    className="w-full"
+                    className="w-full touch-manipulation"
                     size="lg"
                     data-testid={`button-play-${game.id}`}
                   >
