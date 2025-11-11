@@ -7,6 +7,7 @@ import { ArrowLeft, RotateCcw, Sparkles } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import type { AgeGroup, SelectLiturgicalObject } from "@shared/schema";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { trackEvent } from "@/lib/analytics";
 
 interface GameCard {
   id: string;
@@ -100,6 +101,8 @@ export default function NameThatObject() {
     if (!card || card.isMatched || flippedCards.includes(cardId)) return;
     if (flippedCards.length >= 2) return;
 
+    trackEvent('flip_card', 'game_interaction', `${ageGroup}_name_that_object`);
+
     const newFlippedCards = [...flippedCards, cardId];
     setFlippedCards(newFlippedCards);
 
@@ -127,7 +130,16 @@ export default function NameThatObject() {
 
     setTimeout(() => {
       if (firstCard.objectId === secondCard.objectId) {
-        setMatchedPairs((prev) => [...prev, firstCard.objectId]);
+        trackEvent('match_found', 'game_interaction', `${ageGroup}_name_that_object`);
+        
+        setMatchedPairs((prev) => {
+          const newMatched = [...prev, firstCard.objectId];
+          if (newMatched.length === objectsData?.length) {
+            trackEvent('game_complete', 'game_achievement', `${ageGroup}_name_that_object`, objectsData?.length);
+          }
+          return newMatched;
+        });
+        
         setCards((prevCards) =>
           prevCards.map((c) =>
             c.objectId === firstCard.objectId
@@ -154,6 +166,7 @@ export default function NameThatObject() {
   };
 
   const resetGame = () => {
+    trackEvent('reset_game', 'game_interaction', `${ageGroup}_name_that_object`);
     initializeGame();
     setShowMatchDialog(false);
     setCurrentMatch(null);

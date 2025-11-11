@@ -2,9 +2,15 @@ import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { BookOpen, Users, GraduationCap, Sparkles } from "lucide-react";
+import { trackEvent } from "@/lib/analytics";
 
 export default function Home() {
   const [, setLocation] = useLocation();
+
+  const handleAgeGroupClick = (ageGroupId: string) => {
+    trackEvent('select_age_group', 'navigation', ageGroupId);
+    setLocation(`/games/${ageGroupId}`);
+  };
 
   const ageGroups = [
     {
@@ -77,7 +83,7 @@ export default function Home() {
               <Card
                 key={group.id}
                 className="hover-elevate active-elevate-2 transition-all duration-300 cursor-pointer border-2 overflow-hidden touch-manipulation"
-                onClick={() => setLocation(`/games/${group.id}`)}
+                onClick={() => handleAgeGroupClick(group.id)}
                 data-testid={`card-age-group-${group.id}`}
               >
                 <div className={`h-2 bg-gradient-to-r ${group.color}`} />

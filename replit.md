@@ -53,7 +53,9 @@ Preferred communication style: Simple, everyday language.
 - Age-group-based content filtering at database query level
 - Support for user accounts, game progress tracking, and admin content management
 
-**Recent Changes (Nov 2024)**: Migrated from in-memory storage to persistent PostgreSQL database. All game content now stored in database tables with full CRUD operations available. The IStorage interface was expanded to include user management and progress tracking methods.
+**Recent Changes (Nov 2024)**: 
+- Migrated from in-memory storage to persistent PostgreSQL database. All game content now stored in database tables with full CRUD operations available. The IStorage interface was expanded to include user management and progress tracking methods.
+- Integrated Google Analytics 4 for user engagement tracking with automatic page view tracking and custom event tracking for user interactions (age group selection, game selection, card flips, matches, game completion).
 
 ### Page Structure & User Flow
 
@@ -95,6 +97,18 @@ Preferred communication style: Simple, everyday language.
 - connect-pg-simple for session storage (dependency present but not implemented)
 
 **Alternatives Considered**: The project uses in-memory storage instead of an active database connection. This choice prioritizes quick iteration during development. The Drizzle configuration exists to enable easy migration to persistent storage when needed for user progress tracking or content management.
+
+**Analytics & Tracking**
+- Google Analytics 4 integration (blueprint:javascript_google_analytics)
+- Custom analytics utilities in `client/src/lib/analytics.ts`
+- Automatic page view tracking via `useAnalytics` hook
+- Event tracking for key user interactions:
+  - Age group selection
+  - Game selection
+  - Card flips in Name That Object
+  - Successful matches
+  - Game completion
+  - Game resets
 
 **Development Workflow**
 - Hot module replacement via Vite for rapid development

@@ -5,6 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, ListOrdered, Grid3x3 } from "lucide-react";
 import type { AgeGroup } from "@shared/schema";
+import { trackEvent } from "@/lib/analytics";
 
 const AGE_GROUP_LABELS: Record<AgeGroup, string> = {
   children: "Children (7-12)",
@@ -28,6 +29,11 @@ export default function GameSelection() {
       setLocation("/");
     }
   }, [ageGroup, setLocation]);
+
+  const handleGameClick = (gameId: string) => {
+    trackEvent('select_game', 'navigation', `${ageGroup}_${gameId}`);
+    setLocation(`/games/${ageGroup}/${gameId}`);
+  };
 
   if (!ageGroup || !["children", "teens", "young-adults"].includes(ageGroup)) {
     return null;
@@ -93,7 +99,7 @@ export default function GameSelection() {
               <Card
                 key={game.id}
                 className="hover-elevate active-elevate-2 transition-all duration-300 cursor-pointer overflow-hidden touch-manipulation"
-                onClick={() => setLocation(game.path)}
+                onClick={() => handleGameClick(game.id)}
                 data-testid={`card-game-${game.id}`}
               >
                 <div className={`h-2 bg-gradient-to-r ${game.color}`} />
