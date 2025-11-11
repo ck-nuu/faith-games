@@ -232,71 +232,47 @@ export default function NameThatObject() {
 
         <div className={`grid ${gridCols} gap-4`}>
           {cards.map((card) => (
-            <div
+            <Card
               key={card.id}
               onClick={() => handleCardClick(card.id)}
               className={`
-                aspect-square cursor-pointer perspective-1000
+                aspect-square cursor-pointer transition-all duration-500 hover-elevate active-elevate-2
                 ${card.isMatched ? "opacity-50 cursor-default" : ""}
+                ${!card.isFlipped && !card.isMatched ? "bg-gradient-to-br from-primary/10 to-accent/20" : ""}
               `}
               data-testid={`card-${card.id}`}
-              style={{ perspective: "1000px" }}
+              style={{
+                transform: card.isFlipped || card.isMatched ? "rotateY(180deg)" : "rotateY(0deg)",
+                transformStyle: "preserve-3d",
+                perspective: "1000px"
+              }}
             >
-              <div
-                className={`
-                  relative w-full h-full transition-transform duration-500 ease-out
-                  ${card.isFlipped || card.isMatched ? "[transform:rotateY(180deg)]" : ""}
-                `}
-                style={{
-                  transformStyle: "preserve-3d",
-                  willChange: "transform"
-                }}
-              >
-                <div
-                  className="absolute inset-0 backface-hidden rounded-lg border bg-card shadow-sm hover-elevate active-elevate-2"
-                  style={{
-                    backfaceVisibility: "hidden",
-                    WebkitBackfaceVisibility: "hidden"
-                  }}
-                >
-                  <div className="absolute inset-0 bg-gradient-to-br from-primary/10 to-accent/20 rounded-lg" />
-                  <div className="relative h-full p-4 flex items-center justify-center">
-                    <div className="text-center">
-                      <Sparkles className="w-8 h-8 text-primary mx-auto mb-2" />
-                      <p className="text-xs text-muted-foreground font-medium">Tap to flip</p>
-                    </div>
+              <CardContent className="h-full p-4 flex items-center justify-center">
+                {!card.isFlipped && !card.isMatched ? (
+                  <div className="text-center" style={{ transform: "rotateY(0deg)" }}>
+                    <Sparkles className="w-8 h-8 text-primary mx-auto mb-2" />
+                    <p className="text-xs text-muted-foreground font-medium">Tap to flip</p>
                   </div>
-                </div>
-
-                <div
-                  className="absolute inset-0 backface-hidden rounded-lg border bg-card shadow-sm [transform:rotateY(180deg)]"
-                  style={{
-                    backfaceVisibility: "hidden",
-                    WebkitBackfaceVisibility: "hidden",
-                    transform: "rotateY(180deg)"
-                  }}
-                >
-                  <div className="relative h-full p-4 flex items-center justify-center">
-                    <div className="w-full h-full flex items-center justify-center">
-                      {card.type === "name" ? (
-                        <h3 className="font-friendly font-semibold text-center text-sm md:text-base px-2">
-                          {card.content}
-                        </h3>
-                      ) : (
-                        <div className="w-full h-full rounded-md overflow-hidden flex items-center justify-center">
-                          <img 
-                            src={card.content} 
-                            alt="Liturgical object" 
-                            className="w-full h-full object-cover"
-                            loading="eager"
-                          />
-                        </div>
-                      )}
-                    </div>
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center" style={{ transform: "rotateY(180deg)" }}>
+                    {card.type === "name" ? (
+                      <h3 className="font-friendly font-semibold text-center text-sm md:text-base px-2">
+                        {card.content}
+                      </h3>
+                    ) : (
+                      <div className="w-full h-full rounded-md overflow-hidden flex items-center justify-center">
+                        <img 
+                          src={card.content} 
+                          alt="Liturgical object" 
+                          className="w-full h-full object-cover"
+                          loading="eager"
+                        />
+                      </div>
+                    )}
                   </div>
-                </div>
-              </div>
-            </div>
+                )}
+              </CardContent>
+            </Card>
           ))}
         </div>
 
